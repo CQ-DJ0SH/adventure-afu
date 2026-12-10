@@ -27,6 +27,9 @@ des Spiels wieder auf dem Kanal an.
 
 Alles läuft lokal auf dem Mac; nur die DMR-Pakete gehen zum Master.
 
+Wie Qwen3 (Ausgabe), Whisper (Eingabe) und der Vocoder (DMR) im Einzelnen arbeiten, erklärt
+[doku/TECHNIK.md](doku/TECHNIK.md).
+
 ## Was das Dashboard kann
 
 - BrandMeister-Anmeldung; das Hotspot-Passwort liegt nur im macOS-Schlüsselbund
