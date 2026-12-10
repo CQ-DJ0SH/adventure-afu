@@ -7,6 +7,35 @@ des Spiels wieder auf dem Kanal an.
 
 ![Dashboard des Funk-Spielleiters](doku/dashboard.png)
 
+## Das Spiel
+
+**Adventure** – auch *Colossal Cave Adventure* oder kurz *ADVENT* – gilt als das erste
+Textadventure der Computergeschichte und hat dem ganzen Genre seinen Namen gegeben.
+
+- **Will Crowther** schrieb ab 1975 die Urfassung in Fortran für einen PDP-10-Großrechner bei
+  BBN. Er war Höhlenforscher; das Höhlensystem im Spiel folgt in weiten Teilen der echten
+  Mammoth Cave in Kentucky – Namen wie „Bedquilt“ stammen von dort.
+- **Don Woods** stieß 1976/77 in Stanford über das ARPAnet auf das Programm und baute es mit
+  Crowthers Einverständnis kräftig aus: mehr Räume und Rätsel, dazu die Fantasy-Elemente –
+  Schätze, Zwerge, der Pirat, Zaubersprüche und die Punktewertung.
+
+Gespielt wird ganz ohne Grafik: Das Spiel beschreibt in Worten, wo man steht und was man sieht,
+und man antwortet mit kurzen Befehlen aus ein oder zwei Wörtern – einer Richtung („Norden“) oder
+einer Handlung („nimm Lampe“, „öffne Gitter“). Ziel ist, die Höhle zu erkunden, ihre Rätsel zu
+lösen und alle fünfzehn Schätze ins Brunnenhaus zu bringen. Wer alles schafft, kommt auf
+350 Punkte. Berühmt geworden ist vor allem das Zauberwort `XYZZY`.
+
+Über das ARPAnet verbreitete sich das Spiel in kurzer Zeit an den Rechenzentren der USA. Auf ihm
+bauen Zork, die Infocom-Spiele und später die Grafik-Adventures wie King’s Quest auf.
+
+Genau dieses Spielprinzip macht es zum Funkspiel tauglich: Es braucht keinen Bildschirm, nur
+Zuhören und kurze, klare Ansagen – also das, was man im Funkbetrieb ohnehin tut. In der Runde
+spielen alle gemeinsam eine Figur; wer eine Idee hat, funkt den nächsten Befehl.
+
+Die Fassung hier ist die vollständige 350-Punkte-Version, wie sie für den Apple II erschien, mit
+deutschen Texten. Die englischen Originalwörter funktionieren weiterhin. Mehr zur Geschichte:
+[Wikipedia – Adventure (Computerspiel, 1976)](https://de.wikipedia.org/wiki/Colossal_Cave_Adventure).
+
 ## Die zwei Teile
 
 | Ordner | Inhalt |

@@ -36,6 +36,7 @@ STANDARD = {
     'schlusswort': 'Bitte kommen.',
     'befehl_ansagen': True,          # "DK1FO: nimm Lampe." vor der Antwort
     'namen_nachschlagen': True,
+    'empfaenger_nennen': False,      # "DK1FO, du bist im Brunnenhaus …" – Rufzeichen vor die Antwort
     'vorschlaege': 'haengt',         # ansagen: 'nie' | 'haengt' (wenn es hakt) | 'immer'
     'vorschlaege_anzahl': 4,
     'loesung_zeigen': True,          # richtigen Zug im Dashboard markieren (wird nie angesagt)
@@ -350,6 +351,10 @@ class Spielleiter:
         modus = self.cfg['vorschlaege']
         if not spiel.beendet and (modus == 'immer' or (modus == 'haengt' and hakt)):
             antwort = (antwort + '\n' + self._vorschlagstext()).strip()
+        # Antwort an den Absender richten (sofern das Spiel oder die Befehlsansage das nicht schon tut)
+        if (self.cfg['empfaenger_nennen'] and RUFZEICHEN.fullmatch(von or '') and not vorweg
+                and not antwort.lstrip().upper().startswith(von.upper())):
+            antwort = '%s, %s' % (von, antwort.lstrip())
         self.sage(vorweg + antwort, quelle='spiel')
         try:
             self.speichere_stand(self.AUTOMATISCH, leise=True)     # nach jedem Zug
