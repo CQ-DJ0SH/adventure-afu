@@ -28,6 +28,13 @@ def main():
     print('Funk-Spielleiter läuft:', adresse, '(Beenden mit Ctrl-C)')
     if '--kein-browser' not in sys.argv:
         webbrowser.open(adresse)
+    # Auch beim Schliessen des Terminal-Fensters sauber aufraeumen (Erkennungs- und Sprachdienst beenden)
+    import signal
+
+    def schluss(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, schluss)
+    signal.signal(signal.SIGHUP, schluss)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
