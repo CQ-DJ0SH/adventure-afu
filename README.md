@@ -74,24 +74,26 @@ Wie Qwen3 (Ausgabe), Whisper (Eingabe) und der Vocoder (DMR) im Einzelnen arbeit
 - Test ohne Funk: Mikrofon oder getippter Probesatz durch die ganze Kette
 - Die Spiellogik ist austauschbar (Beispiel: `spielleiter/spiele/zahlenraten.py`)
 
-## Einrichten (macOS, Apple Silicon)
+## Installieren (macOS, Apple Silicon)
+
+1. Das Archiv aus dem aktuellen [Release](../../releases/latest) laden und entpacken.
+2. Falls noch nicht vorhanden, [Homebrew](https://brew.sh) installieren.
+3. Im entpackten Ordner den Installer starten – im Terminal:
 
 ```bash
-brew install python@3.13 whisper-cpp ffmpeg
+zsh installieren.command
 ```
 
-```bash
-cd funk_spielleiter && python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt
-```
+Der Installer holt die nötigen Programme (Python 3.13, ffmpeg, whisper.cpp), richtet die
+Python-Umgebung ein, lädt das Erkennungsmodell (1,5 GB) und prüft am Ende, ob Vocoder, DMR-Rahmen
+und Spiel laufen. Die natürlichen Stimmen (Qwen3) sind eine Rückfrage; ohne sie spricht die
+macOS-Stimme. Er lässt sich gefahrlos mehrfach starten – ein abgebrochener Download wird fortgesetzt.
 
-Das Erkennungsmodell `ggml-large-v3-turbo.bin` (ca. 1,5 GB, aus dem whisper.cpp-Projekt auf
-Hugging Face) gehört nach `funk_spielleiter/modelle/`.
+Ein Doppelklick auf `installieren.command` geht auch; macOS fragt bei einer aus dem Netz geladenen
+Datei aber nach und verlangt dann Rechtsklick → „Öffnen“.
 
-Für die natürlichen Stimmen (optional):
-
-```bash
-cd funk_spielleiter && python3.13 -m venv .venv-tts && .venv-tts/bin/pip install -r requirements-tts.txt
-```
+Nach der Installation im Dashboard DMR-ID, Rufzeichen und Hotspot-Passwort eintragen und bei
+BrandMeister die Talkgroup als statische Talkgroup des Hotspots hinterlegen.
 
 ## Starten
 
