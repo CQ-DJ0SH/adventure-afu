@@ -18,9 +18,9 @@ DATEI = os.path.join(WURZEL, 'einstellungen.json')
 SCHLUESSELBUND = 'funk-spielleiter'
 
 STANDARD = {
-    'dmr_id': 2622443,
-    'rufzeichen': 'DJ0SH',
-    'hotspot_endung': '',            # '' = DMR-ID selbst; '01'..'99' = eigener Hotspot-Eintrag
+    'dmr_id': 0,                     # eigene DMR-ID, im Dashboard eintragen
+    'rufzeichen': '',
+    'hotspot_endung': '01',          # '' = DMR-ID selbst; '01'..'99' = eigener Hotspot-Eintrag
     'server': '2622.master.brandmeister.network',
     'tg': 2621,
     'frequenz_mhz': 438.250,
@@ -191,6 +191,9 @@ class Spielleiter:
         return int(str(self.cfg['dmr_id']) + endung.zfill(2)) if endung else int(self.cfg['dmr_id'])
 
     def verbinde(self):
+        if not int(self.cfg['dmr_id']) or not self.cfg['rufzeichen'].strip():
+            self.hinweis('Bitte zuerst DMR-ID und Rufzeichen eintragen.')
+            return
         passwort = self._passwort()
         if not passwort:
             self.hinweis('Kein Hotspot-Passwort gespeichert.')
