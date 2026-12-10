@@ -155,4 +155,5 @@ dann von Whisper mitgeschrieben – sie kamen wortgenau wieder heraus.
 | DMR-Bursts gegen HBlink-Referenz | bitgenau |
 | Anmeldung am echten BrandMeister-Master | geprüft |
 | Kette Ausgabe → Vocoder → Rahmen → Whisper | im Selbsttest geprüft |
-| Empfang und Senden im Funkbetrieb | noch offen |
+| Empfang und Senden im Funkbetrieb (Testgruppe 4711, Gegenstelle HamTalk) | geprüft am 10.12.2026 |
+| Spielabend mit mehreren Teilnehmern | noch offen |

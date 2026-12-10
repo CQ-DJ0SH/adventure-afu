@@ -67,6 +67,10 @@ Wie Qwen3 (Ausgabe), Whisper (Eingabe) und der Vocoder (DMR) im Einzelnen arbeit
 - Erkannte Befehle automatisch spielen, erst bestätigen oder nur anzeigen
 - Vorschläge für den nächsten Zug, der richtige Zug laut Lösungsplan ist mit ★ markiert
 - Spielstand speichern und laden, Spielpause
+- Rufzeichen werden im Funkalphabet gesprochen; auf Wunsch beginnt jede Antwort mit dem Rufzeichen
+  dessen, der den Befehl gefunkt hat
+- Empfangsanzeige: was zuletzt vom Master kam und warum es gegebenenfalls verworfen wurde
+- Mithören im Browser, empfangene Funksprüche einzeln stummschaltbar; Seitenpanels einklappbar
 - Test ohne Funk: Mikrofon oder getippter Probesatz durch die ganze Kette
 - Die Spiellogik ist austauschbar (Beispiel: `spielleiter/spiele/zahlenraten.py`)
 
@@ -101,7 +105,10 @@ Einzelheiten, der Ablauf für den Funkabend und das Anschließen eigener Spiele 
 - Geprüft: Anmeldung am echten BrandMeister-Master, die Sprachkette (Ausgabe → Vocoder →
   DMR-Rahmen → Erkennung) im Selbsttest, die DMR-Rahmen gegen Referenzdaten, der Lösungsplan in
   40 automatischen Durchläufen (meist 340–350 von 350 Punkten).
-- Noch offen: Empfang und Senden im echten Funkbetrieb in der Talkgroup.
+- Im Funkbetrieb geprüft (10.12.2026, Testgruppe 4711, Gegenstelle HamTalk): Ein gesprochener
+  Befehl kam über die Talkgroup an, wurde erkannt und gespielt; die Antwort ging auf den Funk und
+  war auf der Gegenstelle zu hören.
+- Noch offen: ein Spielabend mit mehreren Teilnehmern in der Talkgroup 2621.
 
 ## Hinweise
 
