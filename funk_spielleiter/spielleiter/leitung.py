@@ -421,7 +421,7 @@ class Spielleiter:
         if funk and self.cfg['kennung'] and time.monotonic() - self.letzte_kennung > minuten * 60:
             text = self.cfg['kennung'] + ' ' + text
             self.letzte_kennung = time.monotonic()
-        pcm = sprache.sprich(text, self.cfg['stimme'], self.cfg['tempo'], self.neural)
+        pcm = sprache.sprich(aussprache(text), self.cfg['stimme'], self.cfg['tempo'], self.neural)
         rahmen = self.vocoder.kodiere(pcm)
         # Mithoer-Clip: genau das, was ein Funkgeraet aus den Rahmen macht
         clip = 'c%d' % auftrag['id']
@@ -592,7 +592,14 @@ def kennung_aus(rufzeichen):
 
 
 def buchstabiere(rufzeichen):
-    """'DK1FO' -> 'D K 1 F O', damit die Sprachausgabe es nicht als Wort liest."""
-    if rufzeichen.isalnum() and any(z.isdigit() for z in rufzeichen) and len(rufzeichen) <= 7:
-        return ' '.join(rufzeichen.upper())
+    """Bleibt fuer die Anzeige, wie es ist – gesprochen wird es ueber aussprache()."""
     return rufzeichen
+
+
+RUFZEICHEN = re.compile(r'(?<![A-Za-z0-9ÄÖÜäöüß])([A-Z]{1,2}[0-9][A-Z]{1,4}|[0-9][A-Z][0-9][A-Z]{1,4})(/[A-Z0-9]{1,2})?(?![A-Za-z0-9ÄÖÜäöüß])')
+
+
+def aussprache(text):
+    """Rufzeichen im Text durch das Funkalphabet ersetzen: 'DJ0SH, 50 ist zu klein' ->
+    'Delta Juliett Null Sierra Hotel, 50 ist zu klein'. Sonst liest die Stimme sie als Wort."""
+    return RUFZEICHEN.sub(lambda m: ' '.join(BUCHSTABIERTAFEL[z] for z in m.group(0)), text)
