@@ -31,7 +31,7 @@ STANDARD = {
     'tempo': 165,
     'max_sekunden': 40,              # Laenge eines Durchgangs
     'pause': 3.0,                    # Sekunden Ruhe vor jedem eigenen Durchgang
-    'kennung': 'Hier ist D J Null S H mit dem Funk-Abenteuer.',
+    'kennung': '',                   # leer: wird aus dem Rufzeichen gebildet
     'kennung_minuten': 10,
     'schlusswort': 'Bitte kommen.',
     'befehl_ansagen': True,          # "DK1FO: nimm Lampe." vor der Antwort
@@ -45,11 +45,15 @@ STANDARD = {
 class Spielleiter:
     def __init__(self):
         self.cfg = dict(STANDARD)
+        gespeichert = {}
         try:
             with open(DATEI, encoding='utf-8') as f:
-                self.cfg.update({k: v for k, v in json.load(f).items() if k in STANDARD})
+                gespeichert = json.load(f)
+                self.cfg.update({k: v for k, v in gespeichert.items() if k in STANDARD})
         except (OSError, ValueError):
             pass
+        if 'kennung' not in gespeichert:               # noch nie eingestellt: aus dem Rufzeichen bilden
+            self.cfg['kennung'] = kennung_aus(self.cfg['rufzeichen'])
         self.sperre = threading.RLock()
         self.zaehler = itertools.count(1)
         self.verlauf = []                         # Eintraege fuers Dashboard, neueste zuletzt
@@ -134,14 +138,22 @@ class Spielleiter:
                 'sendeliste': [{'id': s['id'], 'text': s['text']} for s in self.sendeliste],
                 'angehalten': self.angehalten,
                 'pause': self.pause,
+                'netzdiagnose': dict(getattr(self.netz, 'diagnose', {}) or {},
+                                     rufzeichen=self._rufzeichen(self.netz.diagnose['quelle'])[0]
+                                     if getattr(self.netz, 'diagnose', None) and self.netz.diagnose['quelle'] else ''),
                 'verlauf': self.verlauf[-150:],
             }
 
     def setze(self, werte):
         with self.sperre:
+            altes_rufzeichen = self.cfg['rufzeichen']
             for k, v in werte.items():
                 if k in STANDARD:
                     self.cfg[k] = type(STANDARD[k])(v)
+            self.cfg['rufzeichen'] = self.cfg['rufzeichen'].strip().upper()
+            # Neues Rufzeichen: die Rufzeichennennung passend dazu neu bilden
+            if self.cfg['rufzeichen'] != altes_rufzeichen and 'kennung' not in werte:
+                self.cfg['kennung'] = kennung_aus(self.cfg['rufzeichen'])
             with open(DATEI, 'w', encoding='utf-8') as f:
                 json.dump(self.cfg, f, indent=1, ensure_ascii=False)
         if str(werte.get('stimme', '')).startswith(sprache.NEURAL):
@@ -565,6 +577,18 @@ class Spielleiter:
         self.neural.stopp()
         if self.spiel:
             self.spiel.stopp()
+
+
+BUCHSTABIERTAFEL = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/', (
+    'Alfa Bravo Charlie Delta Echo Foxtrott Golf Hotel India Juliett Kilo Lima Mike November Oscar '
+    'Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-Ray Yankee Zulu '
+    'Null Eins Zwei Drei Vier Fünf Sechs Sieben Acht Neun Strich').split()))
+
+
+def kennung_aus(rufzeichen):
+    """'DJ0SH' -> 'Hier ist Delta Juliett Null Sierra Hotel mit dem Funk-Abenteuer.'"""
+    woerter = [BUCHSTABIERTAFEL[z] for z in rufzeichen.upper() if z in BUCHSTABIERTAFEL]
+    return 'Hier ist %s mit dem Funk-Abenteuer.' % ' '.join(woerter) if woerter else ''
 
 
 def buchstabiere(rufzeichen):

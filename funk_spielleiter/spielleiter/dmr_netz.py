@@ -35,6 +35,7 @@ class DmrNetz:
     """Ein Thread fuer Empfang und Verbindungspflege; Senden laeuft im Aufrufer."""
 
     def __init__(self, vocoder, melde):
+        self.diagnose = {'pakete': 0, 'zeit': 0.0, 'quelle': 0, 'ziel': 0, 'grund': ''}
         self.vocoder = vocoder
         self.melde = melde                     # melde(art, **daten) -> Spielleiter
         self.zustand = 'getrennt'
@@ -57,6 +58,7 @@ class DmrNetz:
         self.rufzeichen = rufzeichen.upper()
         self._passwort = passwort
         self.tg = int(tg)
+        self.diagnose = {'pakete': 0, 'zeit': 0.0, 'quelle': 0, 'ziel': 0, 'grund': ''}
         self.frequenz = int(frequenz_hz)
         self.ort = ort
         self._stopp.clear()
@@ -102,9 +104,12 @@ class DmrNetz:
                 self._sitzung()
             except OSError as fehler:
                 self._setze('fehler', 'Netzwerk: %s' % fehler)
-            except Abgelehnt as fehler:
-                self._setze('fehler', str(fehler))
-                if fehler.endgueltig:
+            except Exception as fehler:                # nie still sterben: melden und neu verbinden
+                if not isinstance(fehler, Abgelehnt):
+                    self._setze('fehler', 'Interner Fehler im Empfang: %r' % fehler)
+                else:
+                    self._setze('fehler', str(fehler))
+                if getattr(fehler, 'endgueltig', False):
                     return                             # falsches Passwort: nicht endlos wiederholen
             finally:
                 if self._sock:
@@ -183,7 +188,13 @@ class DmrNetz:
         rahmentyp = (bits >> 4) & 3              # 0 Sprache, 1 Sprache mit Sync, 2 Daten
         # Die eigene DMR-ID wird nicht ausgefiltert: der Spielleiter darf per Handfunkgeraet oder
         # App mitspielen. Eigene Sendungen schickt der Master ohnehin nicht zurueck.
-        if privat or ziel != self.tg or self.sendet:
+        grund = ('Einzelruf, kein Gruppenruf' if privat else
+                 'andere Talkgroup als die eingestellte %d' % self.tg if ziel != self.tg else
+                 'kam während der eigenen Sendung' if self.sendet else '')
+        if rahmentyp != 2 or not self.diagnose['zeit']:
+            self.diagnose = {'pakete': self.diagnose['pakete'] + 1, 'zeit': time.time(),
+                             'quelle': quelle, 'ziel': ziel, 'grund': grund}
+        if grund:
             return
         if rahmentyp == 2:
             if bits & 0x0F == 2 and self._rx and self._rx.strom == strom:

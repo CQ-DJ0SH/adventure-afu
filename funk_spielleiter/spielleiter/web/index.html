@@ -136,6 +136,7 @@ button:disabled { opacity: .45; cursor: default; }
     <section>
       <h2>Kanal</h2>
       <div id="jetzt"></div>
+      <div id="netzdiagnose" class="hinweis"></div>
       <h2>Verlauf</h2>
       <div id="verlauf"></div>
     </section>
@@ -248,6 +249,14 @@ function zeige(z) {
   if (z.sendet) { j.append(el('span', 'punkt rot blink'), el('b', '', 'Sendung läuft'), el('span', '', z.sendet.text.slice(0, 90))); }
   else if (z.rx_aktiv) { j.append(el('span', 'punkt gruen blink'), el('b', '', z.rx_aktiv.rufzeichen), el('span', '', 'spricht …')); }
   else { j.append(el('span', 'punkt'), el('span', 'leer', an && v.zustand === 'verbunden' ? 'Kanal frei' : 'Kanal frei – Ausgabe nur hier im Dashboard')); }
+
+  const nd = z.netzdiagnose || {};
+  let dtext = '';
+  if (v.zustand === 'verbunden') {
+    if (!nd.zeit) dtext = 'Vom Master ist seit dem Verbinden noch kein Sprachpaket gekommen.';
+    else dtext = 'Letztes Sprachpaket vom Master: ' + new Date(nd.zeit * 1000).toLocaleTimeString('de-DE') + ', von ' + (nd.rufzeichen || nd.quelle) + ' an ' + nd.ziel + ' (' + nd.pakete + ' Pakete bisher)' + (nd.grund ? ' – verworfen: ' + nd.grund : '');
+  }
+  $('netzdiagnose').textContent = dtext;
 
   const vs = $('vorschlaege');
   const lz = (z.loesung && z.loesung.zug) || '';
