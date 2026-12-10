@@ -1,0 +1,5 @@
+numpy==2.5.5
+dmr_utils3==0.1.31
+blip25-vocoder==1.1.0
+bitarray==3.12.5
+bitstring==5.0.0

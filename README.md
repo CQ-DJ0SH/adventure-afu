@@ -1,0 +1,80 @@
+# Apple II Adventure auf Deutsch – als Funkspiel über DMR
+
+Das klassische Höhlen-Abenteuer von Will Crowther und Don Woods (Colossal Cave, 350 Punkte),
+auf Deutsch – und als Gemeinschaftsspiel für eine DMR-Talkgroup: Die Mitspieler sprechen ihre
+Befehle ins Funkgerät, ein „Funk-Spielleiter“ versteht sie, spielt den Zug und sagt die Antwort
+des Spiels wieder auf dem Kanal an.
+
+![Dashboard des Funk-Spielleiters](doku/dashboard.png)
+
+## Die zwei Teile
+
+| Ordner | Inhalt |
+|---|---|
+| [`adventure_de/`](adventure_de/LIESMICH.md) | Das Spiel selbst: deutsche Python-Fassung des Apple-II-Adventure, auch allein im Terminal spielbar |
+| [`funk_spielleiter/`](funk_spielleiter/LIESMICH.md) | Spracheingabe und -ausgabe über DMR (BrandMeister) mit Spielleiter-Dashboard im Browser |
+
+## So läuft ein Funkspruch durch
+
+1. **Empfang** – Das Programm meldet sich selbst als Hotspot am BrandMeister-Master an
+   (Homebrew/MMDVM-Protokoll) und empfängt die Sprachpakete der Talkgroup.
+2. **Decodieren** – Die AMBE+2-Sprache wird per Software-Vocoder (`blip25-vocoder`) zu Ton.
+3. **Erkennen** – `whisper.cpp` (Modell large-v3-turbo, lokal) schreibt den Funkspruch mit.
+4. **Befehl filtern** – Aus „Hier ist DK1FO, nimm die Lampe, kommen“ wird „nimm Lampe“.
+5. **Spielen** – Der Befehl geht ins Spiel (automatisch oder nach Bestätigung des Spielleiters).
+6. **Ansagen** – Die Antwort wird gesprochen (Qwen3-TTS oder macOS-Stimme), in AMBE+2 codiert
+   und als DMR-Durchgang in die Talkgroup gesendet.
+
+Alles läuft lokal auf dem Mac; nur die DMR-Pakete gehen zum Master.
+
+## Was das Dashboard kann
+
+- BrandMeister-Anmeldung; das Hotspot-Passwort liegt nur im macOS-Schlüsselbund
+- Hauptschalter „Sender aus / scharf“ – ohne ihn geht nichts auf den Funk
+- Verlauf aller Funksprüche mit erkanntem Text, Befehl und Nachhören
+- Erkannte Befehle automatisch spielen, erst bestätigen oder nur anzeigen
+- Vorschläge für den nächsten Zug, der richtige Zug laut Lösungsplan ist mit ★ markiert
+- Spielstand speichern und laden, Spielpause
+- Test ohne Funk: Mikrofon oder getippter Probesatz durch die ganze Kette
+- Die Spiellogik ist austauschbar (Beispiel: `spielleiter/spiele/zahlenraten.py`)
+
+## Einrichten (macOS, Apple Silicon)
+
+```bash
+brew install python@3.13 whisper-cpp ffmpeg
+```
+
+```bash
+cd funk_spielleiter && python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt
+```
+
+Das Erkennungsmodell `ggml-large-v3-turbo.bin` (ca. 1,5 GB, aus dem whisper.cpp-Projekt auf
+Hugging Face) gehört nach `funk_spielleiter/modelle/`.
+
+Für die natürlichen Stimmen (optional):
+
+```bash
+cd funk_spielleiter && python3.13 -m venv .venv-tts && .venv-tts/bin/pip install -r requirements-tts.txt
+```
+
+## Starten
+
+Doppelklick auf `funk_spielleiter/start.command` – das Dashboard öffnet sich im Browser
+(http://127.0.0.1:8621/). Beenden mit Ctrl-C im Terminal-Fenster.
+Einzelheiten, der Ablauf für den Funkabend und das Anschließen eigener Spiele stehen in
+[`funk_spielleiter/LIESMICH.md`](funk_spielleiter/LIESMICH.md).
+
+## Stand
+
+- Geprüft: Anmeldung am echten BrandMeister-Master, die Sprachkette (Ausgabe → Vocoder →
+  DMR-Rahmen → Erkennung) im Selbsttest, die DMR-Rahmen gegen Referenzdaten, der Lösungsplan in
+  40 automatischen Durchläufen (meist 340–350 von 350 Punkten).
+- Noch offen: Empfang und Senden im echten Funkbetrieb in der Talkgroup.
+
+## Hinweise
+
+- Der AMBE+2-Vocoder ist patentbehaftet (US 8,359,197, bis Mai 2028); `blip25-vocoder` ist für
+  Forschung und Interoperabilität gedacht.
+- Senden darf nur, wer eine Amateurfunkzulassung hat; die Rufzeichennennung ist eingebaut.
+- Dieses Repository ist privat. Einstellungen, Spielstände, Modelle und das Passwort sind nicht
+  enthalten.

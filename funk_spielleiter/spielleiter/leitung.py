@@ -1,0 +1,554 @@
+"""Der Spielleiter: verbindet Funk, Sprache und Spiel und haelt den Zustand fuers Dashboard."""
+import itertools
+import json
+import os
+import queue
+import re
+import subprocess
+import threading
+import time
+import urllib.request
+
+import numpy as np
+
+from . import dmr_netz, dmr_rahmen, spiele, sprache, vocoder
+
+WURZEL = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+DATEI = os.path.join(WURZEL, 'einstellungen.json')
+SCHLUESSELBUND = 'funk-spielleiter'
+
+STANDARD = {
+    'dmr_id': 2622443,
+    'rufzeichen': 'DJ0SH',
+    'hotspot_endung': '',            # '' = DMR-ID selbst; '01'..'99' = eigener Hotspot-Eintrag
+    'server': '2622.master.brandmeister.network',
+    'tg': 2621,
+    'frequenz_mhz': 438.250,
+    'spiel': 'adventure',
+    'modus': 'bestaetigen',          # 'auto' | 'bestaetigen' | 'hoeren'
+    'senden_erlaubt': False,
+    'stimme': '',
+    'tempo': 165,
+    'max_sekunden': 40,              # Laenge eines Durchgangs
+    'pause': 3.0,                    # Sekunden Ruhe vor jedem eigenen Durchgang
+    'kennung': 'Hier ist D J Null S H mit dem Funk-Abenteuer.',
+    'kennung_minuten': 10,
+    'schlusswort': 'Bitte kommen.',
+    'befehl_ansagen': True,          # "DK1FO: nimm Lampe." vor der Antwort
+    'namen_nachschlagen': True,
+    'vorschlaege': 'haengt',         # ansagen: 'nie' | 'haengt' (wenn es hakt) | 'immer'
+    'vorschlaege_anzahl': 4,
+    'loesung_zeigen': True,          # richtigen Zug im Dashboard markieren (wird nie angesagt)
+}
+
+
+class Spielleiter:
+    def __init__(self):
+        self.cfg = dict(STANDARD)
+        try:
+            with open(DATEI, encoding='utf-8') as f:
+                self.cfg.update({k: v for k, v in json.load(f).items() if k in STANDARD})
+        except (OSError, ValueError):
+            pass
+        self.sperre = threading.RLock()
+        self.zaehler = itertools.count(1)
+        self.verlauf = []                         # Eintraege fuers Dashboard, neueste zuletzt
+        self.clips = {}                           # id -> WAV-Bytes
+        self.version = 0
+        self.geaendert = threading.Condition()
+        self.vocoder = vocoder.SoftwareVocoder()
+        self.netz = dmr_netz.DmrNetz(self.vocoder, self._vom_netz)
+        self.erkennung = sprache.Erkennung(os.path.join(WURZEL, 'modelle', 'ggml-large-v3-turbo.bin'))
+        self.spiel = None
+        self.spiel_name = ''
+        self.letzte_antwort = ''
+        self.ohne_befehl = 0                      # Funksprueche in Folge ohne erkennbaren Befehl
+        self.rx_aktiv = None
+        self.letzte_aktivitaet = 0.0              # Ende des letzten Durchgangs (fremd oder eigen)
+        self.letzte_kennung = 0.0
+        self.sendeliste = []                      # wartende Durchgaenge
+        self.sendet = None
+        self.angehalten = False
+        self.pause = False                      # Spielpause: Funksprueche zaehlen nicht als Zuege
+        self.namen = {}
+        self._namen_datei = os.path.join(WURZEL, 'rufzeichen.json')
+        try:
+            with open(self._namen_datei, encoding='utf-8') as f:
+                self.namen = json.load(f)
+        except (OSError, ValueError):
+            pass
+        self.neural = sprache.NeuraleStimme(WURZEL)
+        self._stimmen = self.neural.stimmen() + sprache.stimmen()
+        if self.cfg['stimme'].startswith(sprache.NEURAL):
+            threading.Thread(target=self.neural.starte, daemon=True).start()
+        if not self.cfg['stimme'] and self._stimmen:
+            self.cfg['stimme'] = self._stimmen[0]
+        self._hat_passwort = bool(self._passwort())
+        self._rx_schlange = queue.Queue()
+        self._weckruf = threading.Event()
+        threading.Thread(target=self._empfangsarbeit, name='erkennung', daemon=True).start()
+        threading.Thread(target=self._sendearbeit, name='sender', daemon=True).start()
+        if self.erkennung.verfuegbar:
+            threading.Thread(target=self.erkennung.starte, daemon=True).start()
+
+    # ---------------------------------------------------------------- Zustand
+    def _neu(self):
+        with self.geaendert:
+            self.version += 1
+            self.geaendert.notify_all()
+
+    def _eintrag(self, art, **felder):
+        e = {'id': next(self.zaehler), 'art': art, 'zeit': time.time()}
+        e.update(felder)
+        with self.sperre:
+            self.verlauf.append(e)
+            for alt in self.verlauf[:-300]:
+                self.clips.pop(alt.get('clip'), None)
+            del self.verlauf[:-300]
+        self._neu()
+        return e
+
+    def hinweis(self, text):
+        self._eintrag('system', text=text)
+
+    def zustand(self):
+        with self.sperre:
+            return {
+                'version': self.version,
+                'cfg': self.cfg,
+                'passwort_gespeichert': self._hat_passwort,
+                'verbindung': {'zustand': self.netz.zustand, 'fehler': self.netz.fehler},
+                'vocoder': self.vocoder.name,
+                'erkennung': {'bereit': bool(self.erkennung.prozess and self.erkennung.prozess.poll() is None),
+                              'verfuegbar': self.erkennung.verfuegbar, 'fehler': self.erkennung.fehler},
+                'sprachmodell': {'gewaehlt': self.cfg['stimme'].startswith(sprache.NEURAL),
+                                 'bereit': self.neural.bereit, 'fehler': self.neural.fehler},
+                'spiele': spiele.liste(),
+                'spiel': {'name': self.spiel_name, 'laeuft': bool(self.spiel and not self.spiel.beendet)},
+                'vorschlaege': self._vorschlaege(),
+                'loesung': self._loesung(),
+                'spielstaende': self.spielstaende(),
+                'stimmen': self._stimmen,
+                'rx_aktiv': self.rx_aktiv,
+                'sendet': self.sendet,
+                'sendeliste': [{'id': s['id'], 'text': s['text']} for s in self.sendeliste],
+                'angehalten': self.angehalten,
+                'pause': self.pause,
+                'verlauf': self.verlauf[-150:],
+            }
+
+    def setze(self, werte):
+        with self.sperre:
+            for k, v in werte.items():
+                if k in STANDARD:
+                    self.cfg[k] = type(STANDARD[k])(v)
+            with open(DATEI, 'w', encoding='utf-8') as f:
+                json.dump(self.cfg, f, indent=1, ensure_ascii=False)
+        if str(werte.get('stimme', '')).startswith(sprache.NEURAL):
+            threading.Thread(target=self._lade_stimme, daemon=True).start()
+        if 'dmr_id' in werte:
+            self._hat_passwort = bool(self._passwort())
+        self._weckruf.set()
+        self._neu()
+
+    def _lade_stimme(self):
+        if not self.neural.bereit:
+            self.hinweis('Sprachmodell wird geladen …')
+            ok = self.neural.starte()
+            self.hinweis('Sprachmodell bereit.' if ok else 'Sprachmodell: ' + self.neural.fehler)
+
+    # -------------------------------------------------------------- Anmeldung
+    def _passwort(self):
+        try:
+            r = subprocess.run(['security', 'find-generic-password', '-s', SCHLUESSELBUND,
+                                '-a', str(self.cfg['dmr_id']), '-w'],
+                               capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            return ''
+        return r.stdout.rstrip('\n') if r.returncode == 0 else ''
+
+    def speichere_passwort(self, passwort):
+        subprocess.run(['security', 'add-generic-password', '-U', '-s', SCHLUESSELBUND,
+                        '-a', str(self.cfg['dmr_id']), '-w', passwort], check=True, timeout=10)
+        self._hat_passwort = True
+        self._neu()
+
+    def hotspot_id(self):
+        endung = str(self.cfg['hotspot_endung']).strip()
+        return int(str(self.cfg['dmr_id']) + endung.zfill(2)) if endung else int(self.cfg['dmr_id'])
+
+    def verbinde(self):
+        passwort = self._passwort()
+        if not passwort:
+            self.hinweis('Kein Hotspot-Passwort gespeichert.')
+            return
+        c = self.cfg
+        self.netz.verbinde(c['server'], self.hotspot_id(), c['dmr_id'], c['rufzeichen'], passwort,
+                           c['tg'], round(float(c['frequenz_mhz']) * 1e6))
+
+    def trenne(self):
+        self.netz.trenne()
+
+    # ------------------------------------------------------------------ Spiel
+    def starte_spiel(self, name=None):
+        with self.sperre:
+            if self.spiel:
+                self.spiel.stopp()
+            name = name or self.cfg['spiel']
+            os.makedirs(os.path.join(WURZEL, 'spielstaende'), exist_ok=True)
+            self.spiel = spiele.lade(name, os.path.join(WURZEL, 'spielstaende'))
+            self.spiel_name = name
+            self.cfg['spiel'] = name
+        text = self.spiel.start()
+        self.pause = False
+        self.letzte_antwort = ''
+        self.ohne_befehl = 0
+        self._eintrag('spiel', text=text, befehl='(Spielstart)', von='')
+        self.sage(text, quelle='spiel')
+
+    # ------------------------------------------------------------ Spielstaende
+    AUTOMATISCH = 'automatisch'
+
+    def _stand_datei(self, spiel, name):
+        if not re.fullmatch(r'[\w äöüÄÖÜß.-]{1,40}', name):
+            raise ValueError('Name nur aus Buchstaben, Ziffern, Leerzeichen, Punkt und Bindestrich')
+        return os.path.join(WURZEL, 'spielstaende', '%s--%s.stand.json' % (spiel, name))
+
+    def spielstaende(self):
+        """Gesicherte Staende des gewaehlten Spiels, neueste zuerst."""
+        ordner = os.path.join(WURZEL, 'spielstaende')
+        vorsilbe = (self.spiel_name or self.cfg['spiel']) + '--'
+        liste = []
+        try:
+            for datei in os.listdir(ordner):
+                if datei.startswith(vorsilbe) and datei.endswith('.stand.json'):
+                    liste.append({'name': datei[len(vorsilbe):-len('.stand.json')],
+                                  'zeit': os.path.getmtime(os.path.join(ordner, datei))})
+        except OSError:
+            pass
+        return sorted(liste, key=lambda s: -s['zeit'])
+
+    def speichere_stand(self, name, leise=False):
+        spiel = self.spiel
+        stand = spiel.sichere() if spiel and not spiel.beendet else None
+        if stand is None:
+            if not leise:
+                self.hinweis('Speichern geht gerade nicht (kein Spiel, Spielende oder offene Rückfrage).')
+            return False
+        os.makedirs(os.path.join(WURZEL, 'spielstaende'), exist_ok=True)
+        datei = self._stand_datei(self.spiel_name, name)
+        with open(datei + '.neu', 'w', encoding='utf-8') as f:
+            json.dump({'spiel': self.spiel_name, 'zeit': time.time(), 'stand': stand}, f)
+        os.replace(datei + '.neu', datei)
+        if not leise:
+            self.hinweis('Spielstand „%s“ gespeichert.' % name)
+        return True
+
+    def lade_stand(self, name, ansagen=True):
+        spielname = self.spiel_name or self.cfg['spiel']
+        with open(self._stand_datei(spielname, name), encoding='utf-8') as f:
+            stand = json.load(f)['stand']
+        with self.sperre:
+            if self.spiel:
+                self.spiel.stopp()
+            self.spiel = spiele.lade(spielname, os.path.join(WURZEL, 'spielstaende'))
+            self.spiel_name = spielname
+            self.cfg['spiel'] = spielname
+        text = self.spiel.lade_stand(stand)
+        self.letzte_antwort = ''
+        self.ohne_befehl = 0
+        self._eintrag('spiel', text=text, befehl='(Spielstand „%s“ geladen)' % name, von='')
+        if ansagen:
+            self.sage(text, quelle='spiel')
+
+    def loesche_stand(self, name):
+        os.unlink(self._stand_datei(self.spiel_name or self.cfg['spiel'], name))
+        self._neu()
+
+    def _vorschlaege(self):
+        spiel = self.spiel
+        try:
+            return list(spiel.vorschlaege()) if spiel and not spiel.beendet else []
+        except Exception:                        # ein Fehler im Plugin darf das Dashboard nicht stoppen
+            return []
+
+    def _loesung(self):
+        """Der richtige naechste Zug laut Loesungsplan des Spiels – nur fuers Dashboard."""
+        spiel = self.spiel
+        if not (spiel and not spiel.beendet and self.cfg.get('loesung_zeigen')):
+            return {'zug': '', 'etappe': ''}
+        try:
+            return {'zug': spiel.loesung() or '', 'etappe': spiel.loesungsetappe() or ''}
+        except Exception:
+            return {'zug': '', 'etappe': ''}
+
+    def _vorschlagstext(self):
+        liste = self._vorschlaege()[:max(1, int(self.cfg['vorschlaege_anzahl']))]
+        if not liste:
+            return ''
+        if len(liste) == 1:
+            return 'Vorschlag: %s.' % liste[0]
+        return 'Vorschläge: %s oder %s.' % (', '.join(liste[:-1]), liste[-1])
+
+    def sage_vorschlaege(self):
+        text = self._vorschlagstext()
+        if text:
+            self.sage(text, quelle='spiel')
+        else:
+            self.hinweis('Das Spiel bietet gerade keine Vorschläge.')
+
+    def setze_pause(self, an):
+        """Spielpause: Gehoertes wird weiter angezeigt, aber nicht als Spielzug gewertet."""
+        an = bool(an)
+        if an == self.pause or not (self.spiel and not self.spiel.beendet):
+            return
+        self.pause = an
+        self.ohne_befehl = 0
+        if an:
+            self.hinweis('Spielpause.')
+            self.sage('Spielpause. Bis es weitergeht, werden Funksprüche nicht als Spielzüge gewertet.')
+        else:
+            self.hinweis('Spielpause beendet.')
+            self.sage(('Die Spielpause ist vorbei, es geht weiter.\n' + self.letzte_antwort).strip())
+        self._neu()
+
+    def beende_spiel(self):
+        with self.sperre:
+            if self.spiel:
+                self.spiel.stopp()
+            self.spiel = None
+            self.spiel_name = ''
+            self.pause = False
+        self.hinweis('Spiel beendet.')
+
+    def spiele_befehl(self, befehl, von=''):
+        spiel = self.spiel
+        if not spiel or spiel.beendet:
+            self.hinweis('Kein laufendes Spiel – Befehl „%s“ verworfen.' % befehl)
+            return
+        antwort = spiel.eingabe(befehl, von)
+        self._eintrag('spiel', text=antwort, befehl=befehl, von=von)
+        vorweg = ''
+        if self.cfg['befehl_ansagen']:
+            vorweg = '%s: %s.\n' % (buchstabiere(von), befehl) if von else '%s.\n' % befehl
+        # Vorschlaege anhaengen: immer, oder wenn dieselbe Antwort zum zweiten Mal kommt
+        hakt = antwort.strip() == self.letzte_antwort
+        self.letzte_antwort = antwort.strip()
+        self.ohne_befehl = 0
+        modus = self.cfg['vorschlaege']
+        if not spiel.beendet and (modus == 'immer' or (modus == 'haengt' and hakt)):
+            antwort = (antwort + '\n' + self._vorschlagstext()).strip()
+        self.sage(vorweg + antwort, quelle='spiel')
+        try:
+            self.speichere_stand(self.AUTOMATISCH, leise=True)     # nach jedem Zug
+        except (OSError, ValueError) as fehler:
+            self.hinweis('Automatische Sicherung fehlgeschlagen: %s' % fehler)
+        if spiel.beendet:
+            self.hinweis('Das Spiel ist zu Ende.')
+
+    # ----------------------------------------------------------------- Senden
+    def sage(self, text, quelle='ansage'):
+        teile = sprache.teile_text(text, int(self.cfg['max_sekunden']) * 14)
+        if not teile:
+            return
+        if quelle == 'spiel' and self.cfg['schlusswort']:
+            teile[-1] += ' ' + self.cfg['schlusswort']
+        with self.sperre:
+            for teil in teile:
+                self.sendeliste.append({'id': next(self.zaehler), 'text': teil, 'quelle': quelle})
+        self._weckruf.set()
+        self._neu()
+
+    def verwirf_sendung(self, nummer=None):
+        """Einen wartenden Durchgang streichen; ohne Nummer alles samt dem laufenden."""
+        with self.sperre:
+            if nummer is None:
+                self.sendeliste.clear()
+                self.netz.abbruch.set()
+            else:
+                self.sendeliste[:] = [s for s in self.sendeliste if s['id'] != nummer]
+        self._neu()
+
+    def halte_an(self, an):
+        self.angehalten = bool(an)
+        self._weckruf.set()
+        self._neu()
+
+    def _funkbetrieb(self):
+        return self.netz.verbunden and self.cfg['senden_erlaubt']
+
+    def _sendearbeit(self):
+        while True:
+            self._weckruf.wait(timeout=0.25)
+            self._weckruf.clear()
+            if self.angehalten or not self.sendeliste:
+                continue
+            if self._funkbetrieb():
+                # Erst hoeren, dann senden: Kanal frei und die Pause seit dem letzten Durchgang um?
+                if self.netz.kanal_belegt or self._rx_schlange.unfinished_tasks:
+                    continue
+                if time.monotonic() - self.letzte_aktivitaet < float(self.cfg['pause']):
+                    continue
+            with self.sperre:
+                if not self.sendeliste:
+                    continue
+                auftrag = self.sendeliste.pop(0)
+            try:
+                self._sende(auftrag)
+            except Exception as fehler:
+                self.hinweis('Sendefehler: %s' % fehler)
+            self.sendet = None
+            self.letzte_aktivitaet = time.monotonic()
+            self._weckruf.set()
+            self._neu()
+
+    def _sende(self, auftrag):
+        text = auftrag['text']
+        funk = self._funkbetrieb()
+        minuten = float(self.cfg['kennung_minuten'])
+        if funk and self.cfg['kennung'] and time.monotonic() - self.letzte_kennung > minuten * 60:
+            text = self.cfg['kennung'] + ' ' + text
+            self.letzte_kennung = time.monotonic()
+        pcm = sprache.sprich(text, self.cfg['stimme'], self.cfg['tempo'], self.neural)
+        rahmen = self.vocoder.kodiere(pcm)
+        # Mithoer-Clip: genau das, was ein Funkgeraet aus den Rahmen macht
+        clip = 'c%d' % auftrag['id']
+        self.clips[clip] = sprache.wav_bytes(vocoder.dekodiere_alle(self.vocoder, rahmen))
+        eintrag = self._eintrag('tx', text=text, clip=clip, dauer=len(rahmen) * 0.02,
+                                status='sendet' if funk else 'lokal', quelle=auftrag['quelle'])
+        if not funk:
+            return
+        self.sendet = {'id': eintrag['id'], 'text': text, 'dauer': eintrag['dauer'], 'seit': time.time()}
+        self._neu()
+        ok = self.netz.sende(rahmen)
+        eintrag['status'] = 'gesendet' if ok else 'abgebrochen'
+
+    # ---------------------------------------------------------------- Empfang
+    def _vom_netz(self, art, **d):
+        if art == 'verbindung':
+            if d['fehler']:
+                self.hinweis('Verbindung: ' + d['fehler'])
+            elif d['zustand'] == 'verbunden':
+                self.hinweis('Am Master angemeldet als %s.' % self.hotspot_id())
+        elif art == 'rx_beginn':
+            self.rx_aktiv = {'dmr_id': d['quelle'], 'rufzeichen': self._rufzeichen(d['quelle'])[0],
+                             'seit': time.time()}
+        elif art == 'rx_ende':
+            self.rx_aktiv = None
+            self.letzte_aktivitaet = time.monotonic()
+            pcm = np.concatenate(d['pcm']) if d['pcm'] else np.zeros(0, dtype=np.int16)
+            self._rx_schlange.put((d['quelle'], pcm))
+        self._neu()
+
+    def lokaler_funkspruch(self, pcm, absender='LOKAL'):
+        """Test ohne Funk: Mikrofon-Aufnahme laeuft durch Vocoder und DMR-Rahmen wie ein echter Durchgang."""
+        rahmen = self.vocoder.kodiere(pcm)
+        dekoder = self.vocoder.neuer_dekoder()
+        teile = []
+        for typ, _, daten in dmr_rahmen.Durchgang(1, 1).bursts(rahmen):
+            if typ == 'sprache':
+                teile += [dekoder.dekodiere(r) for r in dmr_rahmen.ambe_aus_burst(daten)]
+        self._rx_schlange.put((absender, np.concatenate(teile) if teile else np.zeros(0, dtype=np.int16)))
+
+    def _rufzeichen(self, dmr_id, nachschlagen=False):
+        if not isinstance(dmr_id, int):
+            return str(dmr_id), ''
+        bekannt = self.namen.get(str(dmr_id))
+        if bekannt:
+            return bekannt[0], bekannt[1]
+        if nachschlagen and self.cfg['namen_nachschlagen']:
+            try:
+                with urllib.request.urlopen('https://radioid.net/api/dmr/user/?id=%d' % dmr_id, timeout=4) as r:
+                    treffer = json.loads(r.read()).get('results') or []
+                if treffer:
+                    self.namen[str(dmr_id)] = [treffer[0].get('callsign', ''), treffer[0].get('fname', '')]
+                    with open(self._namen_datei, 'w', encoding='utf-8') as f:
+                        json.dump(self.namen, f, ensure_ascii=False)
+                    return tuple(self.namen[str(dmr_id)])
+            except (OSError, ValueError):
+                pass
+        return str(dmr_id), ''
+
+    def _empfangsarbeit(self):
+        while True:
+            quelle, pcm = self._rx_schlange.get()
+            try:
+                self._werte_aus(quelle, pcm)
+            except Exception as fehler:
+                self.hinweis('Fehler bei der Auswertung: %s' % fehler)
+            finally:
+                self._rx_schlange.task_done()
+
+    def _werte_aus(self, quelle, pcm):
+        dauer = len(pcm) / vocoder.RATE
+        rufzeichen, name = self._rufzeichen(quelle, nachschlagen=True)
+        eintrag = self._eintrag('rx', dmr_id=quelle, rufzeichen=rufzeichen, name=name, dauer=dauer,
+                                text='', befehl='', status='erkenne')
+        if dauer < 0.6:
+            eintrag['status'] = 'zu_kurz'
+            self._neu()
+            return
+        clip = 'c%d' % eintrag['id']
+        self.clips[clip] = sprache.wav_bytes(pcm)
+        eintrag['clip'] = clip
+        self._neu()
+        spiel = self.spiel
+        text = self.erkennung.erkenne(pcm, spiel.erkennungshinweis() if spiel else '')
+        eintrag['text'] = text
+        if not self.erkennung.prozess:
+            eintrag['status'] = 'keine_erkennung'
+        elif not spiel or spiel.beendet:
+            eintrag['status'] = 'kein_spiel'
+        elif self.pause:
+            eintrag['status'] = 'pause'
+        else:
+            eintrag['befehl'] = sprache.befehl_aus_funkspruch(text, spiel)
+            if not eintrag['befehl']:
+                eintrag['status'] = 'kein_befehl'
+                # zweimal in Folge nichts Brauchbares gehoert: den Mitspielern auf die Spruenge helfen
+                self.ohne_befehl += 1
+                if text and self.ohne_befehl >= 2 and self.cfg['vorschlaege'] != 'nie' and self.cfg['modus'] == 'auto':
+                    self.ohne_befehl = 0
+                    self.sage_vorschlaege()
+            elif self.cfg['modus'] == 'auto':
+                eintrag['status'] = 'gespielt'
+                self._neu()
+                self.spiele_befehl(eintrag['befehl'], rufzeichen)
+            else:
+                eintrag['status'] = 'offen'
+        self._neu()
+
+    def entscheide(self, nummer, befehl=None):
+        """Spielleiter bestaetigt (ggf. korrigiert) oder verwirft einen erkannten Befehl."""
+        with self.sperre:
+            eintrag = next((e for e in self.verlauf if e['id'] == nummer and e['art'] == 'rx'), None)
+        if not eintrag:
+            return
+        if befehl:
+            eintrag['befehl'] = befehl
+            eintrag['status'] = 'gespielt'
+            self._neu()
+            self.spiele_befehl(befehl, eintrag['rufzeichen'])
+        else:
+            eintrag['status'] = 'verworfen'
+            self._neu()
+
+    def sprechprobe(self, text):
+        """Text mit einer zweiten Stimme sprechen und wie einen Funkspruch auswerten."""
+        andere = [s for s in self._stimmen if s != self.cfg['stimme'] and not s.startswith(sprache.NEURAL)]
+        pcm = sprache.sprich(text, andere[0] if andere else '', 180)
+        self.lokaler_funkspruch(pcm, 'PROBE')
+
+    def stopp(self):
+        self.netz.trenne()
+        self.erkennung.stopp()
+        self.neural.stopp()
+        if self.spiel:
+            self.spiel.stopp()
+
+
+def buchstabiere(rufzeichen):
+    """'DK1FO' -> 'D K 1 F O', damit die Sprachausgabe es nicht als Wort liest."""
+    if rufzeichen.isalnum() and any(z.isdigit() for z in rufzeichen) and len(rufzeichen) <= 7:
+        return ' '.join(rufzeichen.upper())
+    return rufzeichen

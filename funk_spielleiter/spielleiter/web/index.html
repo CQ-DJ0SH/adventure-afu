@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Funk-Spielleiter</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg: #0b1016; --feld: #121a23; --feld2: #18222d; --rand: #24313f; --text: #dbe4ee; --leise: #8494a6;
+  --akzent: #39c5e0; --gruen: #3ddc84; --rot: #f0524f; --gelb: #f2c14e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, "Helvetica Neue", sans-serif; }
+header { display: flex; align-items: center; gap: 18px; padding: 12px 18px; border-bottom: 1px solid var(--rand); position: sticky; top: 0; background: var(--bg); z-index: 5; }
+header h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: .02em; }
+header h1 span { color: var(--akzent); }
+.fuell { flex: 1; }
+.pille { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 99px; background: var(--feld2); border: 1px solid var(--rand); font-size: 13px; white-space: nowrap; }
+.punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--leise); }
+.punkt.gruen { background: var(--gruen); } .punkt.rot { background: var(--rot); } .punkt.gelb { background: var(--gelb); }
+.punkt.blink { animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+main { display: grid; grid-template-columns: 300px minmax(0, 1fr) 330px; gap: 14px; padding: 14px 18px; align-items: start; }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+section { background: var(--feld); border: 1px solid var(--rand); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+section.klappbar > h2 { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 6px; }
+section.klappbar > h2::before { content: '▾'; font-size: 12px; width: 10px; }
+section.klappbar > h2:hover { color: var(--text); }
+section.klappbar.zu > h2 { margin-bottom: 0; }
+section.klappbar.zu > h2::before { content: '▸'; }
+section.klappbar.zu > :not(h2) { display: none !important; }
+h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--leise); margin: 0 0 10px; font-weight: 600; }
+label { display: block; font-size: 12px; color: var(--leise); margin: 8px 0 3px; }
+input[type=text], input[type=number], input[type=password], select, textarea {
+  width: 100%; background: var(--feld2); color: var(--text); border: 1px solid var(--rand); border-radius: 6px; padding: 6px 8px; font: inherit; }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
+.zeile { display: flex; gap: 8px; align-items: end; } .zeile > * { flex: 1; min-width: 0; } .zeile > button { flex: 0 0 auto !important; }
+button { background: var(--feld2); color: var(--text); border: 1px solid var(--rand); border-radius: 6px; padding: 6px 11px; font: inherit; cursor: pointer; white-space: nowrap; }
+button:hover { border-color: var(--akzent); }
+button.haupt { background: var(--akzent); color: #04222a; border-color: var(--akzent); font-weight: 600; }
+button.gefahr { color: var(--rot); }
+button.klein { padding: 2px 8px; font-size: 12px; }
+button:disabled { opacity: .45; cursor: default; }
+.knoepfe { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+#vorschlaege button.richtig { border-color: #3fb950; box-shadow: 0 0 0 1px #3fb950 inset; color: #7ee787; font-weight: 600; }
+#loesung_etappe { margin: 8px 0 0; }
+.hinweis { font-size: 12px; color: var(--leise); margin-top: 8px; }
+.schalter { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 6px 0; color: var(--text); font-size: 14px; }
+.schalter input { width: 16px; height: 16px; accent-color: var(--akzent); }
+#sendeschalter { padding: 5px 14px; border-radius: 99px; font-weight: 600; }
+#sendeschalter.an { background: var(--rot); border-color: var(--rot); color: #fff; }
+#jetzt { background: var(--feld2); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; min-height: 44px; }
+#verlauf { display: flex; flex-direction: column; gap: 8px; }
+.e { border-left: 3px solid var(--rand); background: var(--feld2); border-radius: 0 8px 8px 0; padding: 8px 11px; }
+.e .kopf { display: flex; gap: 8px; align-items: baseline; font-size: 12px; color: var(--leise); flex-wrap: wrap; }
+.e .kopf b { color: var(--text); font-size: 14px; }
+.e .txt { margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.e.rx { border-left-color: var(--gruen); } .e.tx { border-left-color: var(--rot); }
+.e.spiel { border-left-color: var(--akzent); } .e.system { background: none; padding: 2px 11px; color: var(--leise); font-size: 12px; }
+.e.rx.offen { outline: 1px solid var(--gelb); }
+.marke { font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--rand); }
+.marke.gelb { color: var(--gelb); border-color: var(--gelb); } .marke.gruen { color: var(--gruen); border-color: var(--gruen); }
+.entscheid { display: flex; gap: 6px; margin-top: 7px; } .entscheid input { flex: 1; }
+.warte { display: flex; gap: 8px; align-items: start; padding: 6px 0; border-top: 1px solid var(--rand); font-size: 13px; }
+.warte:first-child { border-top: 0; } .warte span { flex: 1; overflow-wrap: anywhere; }
+#ptt { width: 100%; padding: 14px; font-weight: 600; } #ptt.aktiv { background: var(--rot); border-color: var(--rot); color: #fff; }
+.leer { color: var(--leise); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Funk-<span>Spielleiter</span></h1>
+  <span class="pille"><span class="punkt" id="vpunkt"></span><span id="vtext">getrennt</span></span>
+  <span class="pille"><span class="punkt" id="epunkt"></span><span id="etext">Erkennung</span></span>
+  <span class="pille" id="spielpille">kein Spiel</span>
+  <span class="fuell"></span>
+  <label class="schalter" style="margin:0"><input type="checkbox" id="mithoeren" checked> Mithören</label>
+  <button id="sendeschalter" title="Hauptschalter: Solange er aus ist, geht nichts auf den Funk.">Sender aus</button>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>BrandMeister-Anmeldung</h2>
+      <div class="zeile">
+        <div><label for="dmr_id">DMR-ID</label><input type="number" id="dmr_id" data-cfg></div>
+        <div><label for="rufzeichen">Rufzeichen</label><input type="text" id="rufzeichen" data-cfg></div>
+      </div>
+      <label for="server">Server</label><input type="text" id="server" data-cfg>
+      <div class="zeile">
+        <div><label for="tg">Talkgroup</label><input type="number" id="tg" data-cfg></div>
+        <div><label for="hotspot_endung" title="Zwei Ziffern, z. B. 01. Damit meldet sich der Spielleiter als eigener Hotspot an und HamTalk kann parallel verbunden bleiben.">Hotspot-Endung</label><input type="text" id="hotspot_endung" data-cfg maxlength="2" placeholder="leer"></div>
+        <div><label for="frequenz_mhz">MHz</label><input type="number" id="frequenz_mhz" data-cfg step="0.0125"></div>
+      </div>
+      <label for="passwort">Hotspot-Passwort (SelfCare) – <span id="pwstand">nicht gespeichert</span></label>
+      <div class="zeile"><input type="password" id="passwort" autocomplete="off" placeholder="nur zum Ändern eingeben"><button id="pwspeichern" style="flex:0">Sichern</button></div>
+      <div class="knoepfe"><button class="haupt" id="verbinden">Verbinden</button><button id="trennen">Trennen</button></div>
+      <div class="hinweis">Das Passwort liegt nur im Schlüsselbund dieses Macs. Mit derselben DMR-ID kann immer nur ein Programm angemeldet sein – HamTalk vorher beenden oder eine Hotspot-Endung eintragen.</div>
+    </section>
+    <section>
+      <h2>Spiel</h2>
+      <select id="spiel"></select>
+      <div class="knoepfe"><button class="haupt" id="spielstart">Neu starten</button><button id="spielpause">Spielpause</button><button class="gefahr" id="spielende">Beenden</button></div>
+      <div class="hinweis" id="pausenhinweis" hidden>Spielpause: Funksprüche werden mitgeschrieben, aber nicht gespielt. Deine eigenen Befehle gehen weiter.</div>
+      <label for="standname">Spielstand speichern</label>
+      <div class="zeile"><input type="text" id="standname" placeholder="Name, z. B. Montag 1" maxlength="40"><button id="stand_speichern">Speichern</button></div>
+      <label for="staende">Gespeicherte Spielstände</label>
+      <div class="zeile"><select id="staende"></select><button id="stand_laden">Laden</button><button id="stand_loeschen" class="gefahr" title="Gewählten Spielstand löschen">Löschen</button></div>
+      <div class="hinweis">Nach jedem Zug wird zusätzlich der Stand „automatisch“ gesichert.</div>
+      <label for="modus">Erkannte Befehle</label>
+      <select id="modus" data-cfg>
+        <option value="bestaetigen">erst nach meiner Bestätigung spielen</option>
+        <option value="auto">automatisch spielen</option>
+        <option value="hoeren">nur anzeigen</option>
+      </select>
+      <label class="schalter"><input type="checkbox" id="befehl_ansagen" data-cfg> Befehl mit Rufzeichen wiederholen</label>
+    </section>
+    <section>
+      <h2>Sprachausgabe</h2>
+      <label for="stimme">Stimme</label><select id="stimme" data-cfg></select>
+      <div class="hinweis" id="stimmhinweis" style="margin-top:4px"></div>
+      <div class="zeile">
+        <div><label for="tempo">Wörter/min</label><input type="number" id="tempo" data-cfg min="100" max="260"></div>
+        <div><label for="max_sekunden">Durchgang (s)</label><input type="number" id="max_sekunden" data-cfg min="10" max="150"></div>
+        <div><label for="pause">Pause (s)</label><input type="number" id="pause" data-cfg min="1" max="30" step="0.5"></div>
+      </div>
+      <label for="kennung">Rufzeichennennung</label><input type="text" id="kennung" data-cfg>
+      <div class="zeile">
+        <div><label for="kennung_minuten">alle … Minuten</label><input type="number" id="kennung_minuten" data-cfg min="1" max="30"></div>
+        <div><label for="schlusswort">Schlusswort</label><input type="text" id="schlusswort" data-cfg></div>
+      </div>
+    </section>
+  </div>
+
+  <div>
+    <section>
+      <h2>Kanal</h2>
+      <div id="jetzt"></div>
+      <h2>Verlauf</h2>
+      <div id="verlauf"></div>
+    </section>
+  </div>
+
+  <div>
+    <section>
+      <h2>Sendeliste</h2>
+      <div id="sendeliste"></div>
+      <div class="knoepfe"><button id="anhalten">Anhalten</button><button class="gefahr" id="alles_stopp">Alles stoppen</button></div>
+    </section>
+    <section>
+      <h2>Vorschläge für den nächsten Zug</h2>
+      <div id="vorschlaege" class="knoepfe" style="margin-top:0"></div>
+      <div id="loesung_etappe" class="hinweis"></div>
+      <label class="schalter"><input type="checkbox" id="loesung_zeigen" data-cfg> Richtigen Zug markieren (★, nur hier sichtbar)</label>
+      <label for="vorschlaege_modus">Den Mitspielern ansagen</label>
+      <div class="zeile">
+        <select id="vorschlaege_modus" data-cfg data-name="vorschlaege">
+          <option value="haengt">wenn es hakt</option>
+          <option value="immer">nach jeder Antwort</option>
+          <option value="nie">nie von selbst</option>
+        </select>
+        <button id="vorschlaege_los">Jetzt ansagen</button>
+      </div>
+      <div class="hinweis">Ein Klick auf einen Vorschlag spielt ihn sofort. „Wenn es hakt“ heißt: dieselbe Antwort kam zweimal, oder zwei Funksprüche hintereinander enthielten keinen Befehl.</div>
+    </section>
+    <section>
+      <h2>Spielleiter</h2>
+      <label for="direkt">Befehl direkt ans Spiel</label>
+      <div class="zeile"><input type="text" id="direkt" placeholder="z. B. nimm Lampe"><button id="direkt_los" style="flex:0">Spielen</button></div>
+      <label for="ansage">Eigene Ansage (wird gesprochen)</label>
+      <textarea id="ansage" rows="2" placeholder="z. B. Willkommen zur Montagsrunde …"></textarea>
+      <div class="knoepfe"><button id="ansage_los">Ansagen</button></div>
+    </section>
+    <section>
+      <h2>Test ohne Funk</h2>
+      <button id="ptt">Gedrückt halten und sprechen</button>
+      <div class="hinweis">Die Aufnahme läuft durch denselben Vocoder und dieselben DMR-Rahmen wie ein echter Durchgang.</div>
+      <label for="probe">Sprechprobe (Text wird von einer anderen Stimme „gefunkt“)</label>
+      <div class="zeile"><input type="text" id="probe" value="Hier ist DK1FO, nimm die Lampe, kommen"><button id="probe_los" style="flex:0">Testen</button></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let Z = null, gesehen = 0, erster = true;
+const elemente = new Map(), abspielliste = [];
+let spielt = false;
+
+async function sende(aktion, daten) {
+  const r = await fetch('/api/' + aktion, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten || {}) });
+  return r.ok;
+}
+const uhr = t => new Date(t * 1000).toLocaleTimeString('de-DE');
+function el(tag, klasse, text) { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; }
+
+// ---- Einstellungen: jede Aenderung sofort sichern
+document.querySelectorAll('[data-cfg]').forEach(f => f.addEventListener('change', () => {
+  let w = f.type === 'checkbox' ? f.checked : f.value;
+  if (f.type === 'number') w = Number(w);
+  sende('einstellungen', { [f.dataset.name || f.id]: w });
+}));
+function zeige_cfg(c) {
+  document.querySelectorAll('[data-cfg]').forEach(f => {
+    if (document.activeElement === f) return;
+    const w = c[f.dataset.name || f.id];
+    if (f.type === 'checkbox') f.checked = !!w; else f.value = w;
+  });
+}
+function fuelle(select, eintraege, wert) {
+  const neu = JSON.stringify(eintraege);
+  if (select.dataset.inhalt !== neu) {
+    select.replaceChildren(...eintraege.map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; }));
+    select.dataset.inhalt = neu;
+  }
+  if (document.activeElement !== select) select.value = wert;
+}
+
+// ---- Anzeige
+function zeige(z) {
+  Z = z;
+  fuelle($('stimme'), z.stimmen.map(s => [s, s]), z.cfg.stimme);
+  fuelle($('spiel'), Object.entries(z.spiele), z.spiel.name || z.cfg.spiel);
+  fuelle($('staende'), z.spielstaende.map(s => [s.name, s.name + ' · ' + new Date(s.zeit * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })]), $('staende').value || (z.spielstaende[0] || {}).name);
+  zeige_cfg(z.cfg);
+  const v = z.verbindung;
+  $('vpunkt').className = 'punkt ' + ({ verbunden: 'gruen', verbinde: 'gelb blink', fehler: 'rot' }[v.zustand] || '');
+  $('vtext').textContent = { verbunden: 'BrandMeister · TG ' + z.cfg.tg, verbinde: 'verbinde …', fehler: 'Fehler', getrennt: 'getrennt' }[v.zustand];
+  $('vtext').title = v.fehler || '';
+  $('epunkt').className = 'punkt ' + (z.erkennung.bereit ? 'gruen' : z.erkennung.verfuegbar ? 'gelb blink' : 'rot');
+  $('etext').textContent = z.erkennung.bereit ? 'Erkennung bereit' : z.erkennung.verfuegbar ? 'Erkennung lädt …' : 'Erkennung fehlt';
+  $('mithoeren').parentElement.title = z.ton ? '' : 'Der Ton läuft gerade in einem anderen Dashboard-Fenster. Anklicken holt ihn hierher.';
+  if (!z.ton) $('mithoeren').checked = false;
+  $('mithoeren').parentElement.style.opacity = z.ton ? 1 : .45;
+  const sm = z.sprachmodell;
+  $('stimmhinweis').textContent = !sm.gewaehlt ? '' : sm.bereit ? 'Sprachmodell bereit.' : (sm.fehler || 'Sprachmodell lädt – bis dahin spricht die Systemstimme.');
+  $('spielpille').textContent = z.spiel.laeuft ? z.spiele[z.spiel.name] + (z.pause ? ' – Pause' : '') : 'kein Spiel';
+  $('spielpause').textContent = z.pause ? 'Weiterspielen' : 'Spielpause';
+  $('spielpause').classList.toggle('haupt', !!z.pause);
+  $('spielpause').disabled = !z.spiel.laeuft;
+  $('pausenhinweis').hidden = !z.pause;
+  $('pwstand').textContent = z.passwort_gespeichert ? 'gespeichert' : 'nicht gespeichert';
+  const an = z.cfg.senden_erlaubt;
+  $('sendeschalter').className = an ? 'an' : '';
+  $('sendeschalter').textContent = an ? (v.zustand === 'verbunden' ? 'Sender scharf' : 'Sender scharf (nicht verbunden)') : 'Sender aus';
+  $('anhalten').textContent = z.angehalten ? 'Fortsetzen' : 'Anhalten';
+
+  const j = $('jetzt'); j.replaceChildren();
+  if (z.sendet) { j.append(el('span', 'punkt rot blink'), el('b', '', 'Sendung läuft'), el('span', '', z.sendet.text.slice(0, 90))); }
+  else if (z.rx_aktiv) { j.append(el('span', 'punkt gruen blink'), el('b', '', z.rx_aktiv.rufzeichen), el('span', '', 'spricht …')); }
+  else { j.append(el('span', 'punkt'), el('span', 'leer', an && v.zustand === 'verbunden' ? 'Kanal frei' : 'Kanal frei – Ausgabe nur hier im Dashboard')); }
+
+  const vs = $('vorschlaege');
+  const lz = (z.loesung && z.loesung.zug) || '';
+  const vliste = z.vorschlaege.slice();
+  const gleich = (a, b) => a.toLowerCase() === b.toLowerCase();
+  if (lz && !vliste.some(v => gleich(v, lz))) vliste.unshift(lz);
+  $('loesung_etappe').textContent = lz ? '★ Lösungsweg: ' + (z.loesung.etappe || 'nächster Zug') : '';
+  if (vs.dataset.inhalt !== JSON.stringify([vliste, lz])) {
+    vs.dataset.inhalt = JSON.stringify([vliste, lz]);
+    vs.replaceChildren(...vliste.map(v => {
+      const richtig = lz && gleich(v, lz);
+      const b = el('button', richtig ? 'richtig' : '', (richtig ? '★ ' : '') + v);
+      if (richtig) b.title = 'Richtiger Zug laut Lösungsplan';
+      b.onclick = () => sende('befehl', { text: v, von: '' }); return b; }));
+    if (!z.vorschlaege.length) vs.append(el('span', 'leer', z.spiel.laeuft ? 'Keine Vorschläge in dieser Lage.' : 'Kein Spiel aktiv.'));
+  }
+
+  const sl = $('sendeliste'); sl.replaceChildren();
+  if (!z.sendeliste.length) sl.append(el('div', 'leer', 'Nichts in der Warteschlange.'));
+  z.sendeliste.forEach(s => {
+    const w = el('div', 'warte'); const b = el('button', 'klein', 'Streichen');
+    b.onclick = () => sende('verwerfen', { id: s.id });
+    w.append(el('span', '', s.text), b); sl.append(w);
+  });
+
+  const liste = $('verlauf');
+  const ids = new Set(z.verlauf.map(e => e.id));
+  for (const [id, knoten] of elemente) if (!ids.has(id)) { knoten.remove(); elemente.delete(id); }
+  z.verlauf.forEach(e => {
+    const bild = JSON.stringify(e);
+    let k = elemente.get(e.id);
+    if (k && k.dataset.bild === bild) return;
+    if (k && k.contains(document.activeElement)) return;       // Tippen nicht unterbrechen
+    const neu = baue(e); neu.dataset.bild = bild;
+    if (k) k.replaceWith(neu); else liste.prepend(neu);
+    elemente.set(e.id, neu);
+    if (e.clip && e.id > gesehen && !erster && z.ton && $('mithoeren').checked) abspielen(e.clip);
+  });
+  if (z.verlauf.length) gesehen = Math.max(gesehen, z.verlauf[z.verlauf.length - 1].id);
+  if (!z.verlauf.length && !liste.children.length) liste.append(el('div', 'leer', 'Noch nichts passiert. Spiel starten oder unten rechts testen.'));
+  erster = false;
+}
+
+const STATUS = { erkenne: ['wird erkannt …', 'gelb'], offen: ['wartet auf dich', 'gelb'], gespielt: ['gespielt', 'gruen'], verworfen: ['verworfen', ''],
+  kein_befehl: ['kein Befehl erkannt', ''], zu_kurz: ['zu kurz', ''], kein_spiel: ['kein Spiel aktiv', ''], pause: ['Spielpause – nicht gewertet', ''], keine_erkennung: ['ohne Erkennung', ''],
+  sendet: ['auf Sendung', 'gelb'], gesendet: ['gesendet', 'gruen'], lokal: ['nur Dashboard', ''], abgebrochen: ['abgebrochen', ''] };
+
+function baue(e) {
+  const k = el('div', 'e ' + e.art + (e.status === 'offen' ? ' offen' : ''));
+  if (e.art === 'system') { k.textContent = uhr(e.zeit) + '  ' + e.text; return k; }
+  const kopf = el('div', 'kopf'); k.append(kopf);
+  kopf.append(el('span', '', uhr(e.zeit)));
+  if (e.art === 'rx') {
+    kopf.append(el('b', '', e.rufzeichen), el('span', '', [e.name, e.dauer.toFixed(1) + ' s'].filter(Boolean).join(' · ')));
+  } else if (e.art === 'tx') {
+    kopf.append(el('b', '', 'Ausgabe'), el('span', '', e.dauer.toFixed(0) + ' s'));
+  } else {
+    kopf.append(el('b', '', 'Spiel'), el('span', '', (e.von ? e.von + ': ' : '') + e.befehl));
+  }
+  if (e.status) { const s = STATUS[e.status] || [e.status, '']; kopf.append(el('span', 'marke ' + s[1], s[0])); }
+  if (e.clip) { const b = el('button', 'klein', '▶ anhören'); b.onclick = () => abspielen(e.clip, true); kopf.append(b); }
+  if (e.art === 'rx') {
+    k.append(el('div', 'txt', e.text ? '„' + e.text + '“' : (e.status === 'erkenne' ? '' : '(nichts verstanden)')));
+    if (['offen', 'kein_befehl', 'verworfen'].includes(e.status)) {
+      const z = el('div', 'entscheid'); const f = el('input'); f.type = 'text'; f.value = e.befehl; f.placeholder = 'Befehl fürs Spiel';
+      f.setAttribute('aria-label', 'Befehl von ' + e.rufzeichen);
+      const ja = el('button', e.status === 'offen' ? 'haupt' : '', 'Spielen'), nein = el('button', '', 'Verwerfen');
+      const los = () => f.value.trim() && sende('entscheiden', { id: e.id, befehl: f.value.trim() });
+      ja.onclick = los; f.onkeydown = ev => { if (ev.key === 'Enter') { f.blur(); los(); } };
+      nein.onclick = () => sende('entscheiden', { id: e.id });
+      z.append(f, ja); if (e.status === 'offen') z.append(nein); k.append(z);
+    } else if (e.befehl) k.append(el('div', 'txt', '→ ' + e.befehl));
+  } else k.append(el('div', 'txt', e.text));
+  return k;
+}
+
+// ---- Mithoeren: Clips ganz laden und lueckenlos nacheinander abspielen (kein Streaming)
+let tonkontext = null, laufend = null;
+function kontext() {
+  if (!tonkontext) tonkontext = new AudioContext();
+  if (tonkontext.state === 'suspended') tonkontext.resume();
+  return tonkontext;
+}
+document.addEventListener('pointerdown', kontext, { once: true });   // Browser erlauben Ton erst nach einem Klick
+function abspielen(clip, sofort) {
+  if (sofort) { abspielliste.length = 0; if (laufend) laufend.stop(); abspielliste.push(clip); spielt = false; }
+  else abspielliste.push(clip);
+  naechster();
+}
+async function naechster() {
+  if (spielt || !abspielliste.length) return;
+  spielt = true;
+  const weiter = () => { spielt = false; laufend = null; naechster(); };
+  try {
+    const ctx = kontext();
+    const daten = await (await fetch('/api/clip/' + abspielliste.shift())).arrayBuffer();
+    const q = ctx.createBufferSource();
+    q.buffer = await ctx.decodeAudioData(daten);
+    q.connect(ctx.destination); q.onended = () => { if (laufend === q) weiter(); };
+    laufend = q; q.start();
+  } catch (e) { weiter(); }
+}
+
+// ---- Knoepfe
+$('sendeschalter').onclick = () => {
+  const an = !Z.cfg.senden_erlaubt;
+  if (an && !confirm('Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als ' + Z.cfg.rufzeichen + ' in die Talkgroup ' + Z.cfg.tg + '.')) return;
+  sende('einstellungen', { senden_erlaubt: an });
+};
+$('verbinden').onclick = () => sende('verbinden');
+$('trennen').onclick = () => sende('trennen');
+$('pwspeichern').onclick = async () => { if ($('passwort').value && await sende('passwort', { passwort: $('passwort').value })) $('passwort').value = ''; };
+$('spielstart').onclick = () => { if (!Z.spiel.laeuft || confirm('Laufendes Spiel verwerfen und neu beginnen?')) sende('spielstart', { spiel: $('spiel').value }); };
+$('spielende').onclick = () => sende('spielende');
+$('spielpause').onclick = () => sende('pause', { an: !Z.pause });
+$('stand_speichern').onclick = async () => {
+  const name = $('standname').value.trim() || 'Stand ' + new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }).replace(/[,:]/g, '.').replace(/\.\s/, ' ');
+  if (await sende('stand_speichern', { name })) $('standname').value = '';
+};
+$('standname').onkeydown = e => { if (e.key === 'Enter') $('stand_speichern').click(); };
+$('stand_laden').onclick = () => { const n = $('staende').value; if (n && (!Z.spiel.laeuft || confirm('Laufendes Spiel durch den Spielstand „' + n + '“ ersetzen?'))) sende('stand_laden', { name: n }); };
+$('stand_loeschen').onclick = () => { const n = $('staende').value; if (n && confirm('Spielstand „' + n + '“ endgültig löschen?')) sende('stand_loeschen', { name: n }); };
+$('vorschlaege_los').onclick = () => sende('vorschlaege');
+$('anhalten').onclick = () => sende('anhalten', { an: !Z.angehalten });
+$('alles_stopp').onclick = () => { abspielliste.length = 0; if (laufend) laufend.stop(); sende('verwerfen', {}); };
+const mit_enter = (feld, knopf, aktion, daten) => {
+  const los = () => { const t = $(feld).value.trim(); if (t) { sende(aktion, daten(t)); if (feld !== 'probe') $(feld).value = ''; } };
+  $(knopf).onclick = los;
+  if ($(feld).tagName === 'INPUT') $(feld).onkeydown = e => { if (e.key === 'Enter') los(); };
+};
+mit_enter('direkt', 'direkt_los', 'befehl', t => ({ text: t, von: '' }));
+mit_enter('ansage', 'ansage_los', 'ansage', t => ({ text: t }));
+mit_enter('probe', 'probe_los', 'sprechprobe', t => ({ text: t }));
+
+// ---- Mikrofon-Test: aufnehmen, auf 8 kHz bringen, als Funkspruch einspeisen
+let rekorder = null, stuecke = [];
+async function ptt_an() {
+  if (rekorder) return;
+  try {
+    const strom = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stuecke = []; rekorder = new MediaRecorder(strom);
+    rekorder.ondataavailable = e => stuecke.push(e.data);
+    rekorder.onstop = async () => {
+      strom.getTracks().forEach(t => t.stop());
+      const ctx = new AudioContext();
+      const ton = await ctx.decodeAudioData(await new Blob(stuecke).arrayBuffer()); ctx.close();
+      const off = new OfflineAudioContext(1, Math.ceil(ton.duration * 8000), 8000);
+      const q = off.createBufferSource(); q.buffer = ton; q.connect(off.destination); q.start();
+      const f = (await off.startRendering()).getChannelData(0);
+      const pcm = new Int16Array(f.length);
+      for (let i = 0; i < f.length; i++) pcm[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
+      fetch('/api/mikro', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: pcm.buffer });
+    };
+    rekorder.start(); $('ptt').classList.add('aktiv'); $('ptt').textContent = 'Aufnahme läuft – loslassen zum Senden';
+  } catch (e) { alert('Kein Zugriff aufs Mikrofon: ' + e.message); }
+}
+function ptt_aus() {
+  if (!rekorder) return;
+  rekorder.stop(); rekorder = null; $('ptt').classList.remove('aktiv'); $('ptt').textContent = 'Gedrückt halten und sprechen';
+}
+$('ptt').addEventListener('pointerdown', ptt_an);
+['pointerup', 'pointerleave'].forEach(n => $('ptt').addEventListener(n, ptt_aus));
+$('ptt').addEventListener('keydown', e => { if (e.key === ' ' && !e.repeat) ptt_an(); });
+$('ptt').addEventListener('keyup', e => { if (e.key === ' ') ptt_aus(); });
+
+// ---- Seitenpanels einklappen (Klick auf die Ueberschrift); der Zustand bleibt im Browser gemerkt
+document.querySelectorAll('main > :first-child section, main > :last-child section').forEach(s => {
+  const kopf = s.querySelector('h2'); if (!kopf) return;
+  const merk = 'panel-zu:' + kopf.textContent.trim();
+  s.classList.add('klappbar');
+  kopf.tabIndex = 0; kopf.setAttribute('role', 'button');
+  const setze = zu => { s.classList.toggle('zu', zu); kopf.setAttribute('aria-expanded', String(!zu)); };
+  setze(localStorage.getItem(merk) === '1');
+  const um = () => { const zu = !s.classList.contains('zu'); setze(zu); localStorage.setItem(merk, zu ? '1' : '0'); };
+  kopf.addEventListener('click', um);
+  kopf.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); um(); } });
+});
+
+let strom = null;
+function verbinde_strom() {           // die juengste Verbindung bekommt den Mithoerton
+  if (strom) strom.close();
+  strom = new EventSource('/api/ereignisse');
+  strom.onmessage = e => zeige(JSON.parse(e.data));
+}
+verbinde_strom();
+// Mithoeren anklicken holt den Ton in dieses Fenster (falls ein anderes Dashboard-Fenster ihn hat)
+$('mithoeren').addEventListener('change', () => { kontext(); if ($('mithoeren').checked && !Z.ton) verbinde_strom(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Umgebungen und grosse Modelle (werden bei der Einrichtung neu geholt)
+.venv/
+.venv-tts/
+funk_spielleiter/modelle/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Persoenliches und Laufzeitdaten
+funk_spielleiter/einstellungen.json
+funk_spielleiter/rufzeichen.json
+funk_spielleiter/spielstaende/
+funk_spielleiter/aufnahmen/
+.claude/

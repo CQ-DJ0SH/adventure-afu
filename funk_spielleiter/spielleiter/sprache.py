@@ -1,0 +1,287 @@
+"""Sprachausgabe (macOS ``say``) und Spracheingabe (whisper.cpp), beides lokal.
+
+Alles laeuft mit 8 kHz mono int16 – dem Format des DMR-Vocoders.
+"""
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+import urllib.request
+import uuid
+import wave
+
+import numpy as np
+
+RATE = 8000
+
+
+# --------------------------------------------------------------------------- Ausgabe
+def stimmen():
+    """Installierte deutsche Stimmen, die besten zuerst."""
+    try:
+        aus = subprocess.run(['say', '-v', '?'], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    namen = [m.group(1).strip() for m in re.finditer(r'^(.+?)\s+de_DE\s', aus, re.M)]
+    return sorted(namen, key=lambda n: (0 if 'Premium' in n else 1 if 'Enhanced' in n else 2, n))
+
+
+FILTER = 'highpass=f=200,lowpass=f=3400,dynaudnorm=p=0.5:m=8'
+NEURAL = 'Qwen3: '                       # Vorsilbe der Stimmen aus dem Qwen3-TTS-Dienst
+
+
+def sprich(text, stimme='', tempo=165, dienst=None):
+    """Text -> int16-Array (8 kHz), auf Telefonbandbreite gefiltert und ausgesteuert."""
+    filter_kette = FILTER
+    if stimme.startswith(NEURAL) and dienst and dienst.starte(warte=False):
+        ton = dienst.sprich(text, stimme[len(NEURAL):])
+        # das Modell kennt kein Tempo: gegenueber 165 Woertern/min strecken oder stauchen
+        filter_kette = 'atempo=%.2f,%s' % (min(1.3, max(0.8, float(tempo) / 165)), FILTER)
+    else:
+        if stimme.startswith(NEURAL):
+            stimme = (stimmen() or [''])[0]               # Dienst nicht bereit: Systemstimme
+        with tempfile.TemporaryDirectory() as ordner:
+            roh = os.path.join(ordner, 'a.wav')
+            befehl = ['say', '-r', str(int(tempo)), '-o', roh, '--data-format=LEI16@22050']
+            if stimme:
+                befehl += ['-v', stimme]
+            subprocess.run(befehl + ['--', text], check=True, timeout=120)
+            with open(roh, 'rb') as f:
+                ton = f.read()
+    # Der Vocoder kennt nur 300-3400 Hz; gleichmaessige Lautstaerke hilft ihm deutlich.
+    ffmpeg = subprocess.run(['ffmpeg', '-v', 'error', '-i', '-', '-af', filter_kette, '-ar', str(RATE),
+                             '-ac', '1', '-f', 's16le', '-'], input=ton, capture_output=True,
+                            check=True, timeout=120)
+    pcm = np.frombuffer(ffmpeg.stdout, dtype=np.int16)
+    ruhe = np.zeros(RATE // 4, dtype=np.int16)          # Vorlauf: Funkgeraete oeffnen verzoegert
+    return np.concatenate([ruhe, pcm, ruhe[:RATE // 8]])
+
+
+class NeuraleStimme:
+    """Startet bei Bedarf den Qwen3-TTS-Dienst (eigene Umgebung .venv-tts) und fragt ihn ab."""
+
+    def __init__(self, wurzel, port=8179):
+        self.wurzel, self.port = wurzel, port
+        self.python = os.path.join(wurzel, '.venv-tts', 'bin', 'python')
+        self.prozess = None
+        self.bereit = False
+        self.fehler = ''
+        self._sperre = threading.Lock()
+
+    def stimmen(self):
+        if not os.path.exists(self.python):
+            return []
+        ordner = os.path.join(self.wurzel, 'stimmen')
+        try:
+            return sorted(NEURAL + n[:-4] for n in os.listdir(ordner) if n.endswith('.wav'))
+        except OSError:
+            return []
+
+    def _antwortet(self):
+        try:
+            urllib.request.urlopen('http://127.0.0.1:%d/' % self.port, timeout=1).read()
+            return True
+        except OSError:
+            return False
+
+    def starte(self, warte=True):
+        """Liefert True, wenn der Dienst antwortet. Das Laden des Modells dauert 10-20 s."""
+        if self.bereit and self.prozess and self.prozess.poll() is None:
+            return True
+        with self._sperre:                               # nie zwei Dienste gleichzeitig starten
+            if not (self.prozess and self.prozess.poll() is None):
+                self.bereit = False
+                if not os.path.exists(self.python):
+                    self.fehler = 'Umgebung .venv-tts fehlt'
+                    return False
+                self.prozess = subprocess.Popen(
+                    [self.python, os.path.join(self.wurzel, 'spielleiter', 'tts_dienst.py'), str(self.port)],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(360 if warte else 1):
+            if self.prozess.poll() is not None:
+                self.fehler = 'Sprachdienst ist abgestürzt'
+                return False
+            if self._antwortet():
+                self.bereit, self.fehler = True, ''
+                return True
+            if warte:
+                time.sleep(0.5)
+        self.fehler = 'Sprachmodell lädt noch'
+        return False
+
+    def sprich(self, text, stimme):
+        anfrage = urllib.request.Request('http://127.0.0.1:%d/sprich' % self.port,
+                                         data=json.dumps({'text': text, 'stimme': stimme}).encode())
+        with urllib.request.urlopen(anfrage, timeout=300) as antwort:
+            return antwort.read()
+
+    def stopp(self):
+        if self.prozess and self.prozess.poll() is None:
+            self.prozess.terminate()
+
+
+def teile_text(text, max_zeichen):
+    """Zerlegt langen Text an Satzgrenzen in Durchgaenge."""
+    saetze = [s.strip() for s in re.split(r'(?<=[.!?…])\s+|\n+', text) if s.strip()]
+    teile, aktuell = [], ''
+    for satz in saetze:
+        if aktuell and len(aktuell) + len(satz) + 1 > max_zeichen:
+            teile.append(aktuell)
+            aktuell = satz
+        else:
+            aktuell = (aktuell + ' ' + satz).strip()
+    if aktuell:
+        teile.append(aktuell)
+    return teile
+
+
+def wav_bytes(pcm, rate=RATE):
+    puffer = io.BytesIO()
+    with wave.open(puffer, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(np.asarray(pcm, dtype=np.int16).tobytes())
+    return puffer.getvalue()
+
+
+# --------------------------------------------------------------------------- Eingabe
+# Was Whisper bei Rauschen oder Stille gern erfindet
+ERFUNDEN = ('untertitel', 'amara.org', 'vielen dank fürs zuschauen', 'copyright', 'swr', 'zdf',
+            'bis zum nächsten mal', '[musik]', '(musik)', '♪')
+
+
+class Erkennung:
+    """Haelt einen whisper-server mit geladenem Modell bereit (spart 2 s je Durchgang)."""
+
+    def __init__(self, modell, port=8178):
+        self.modell = modell
+        self.port = port
+        self.prozess = None
+        self.fehler = ''
+
+    @property
+    def verfuegbar(self):
+        return bool(shutil.which('whisper-server')) and os.path.exists(self.modell)
+
+    def starte(self):
+        if self.prozess and self.prozess.poll() is None:
+            return True
+        if not self.verfuegbar:
+            self.fehler = 'whisper-server oder Modell fehlt'
+            return False
+        self.prozess = subprocess.Popen(
+            ['whisper-server', '-m', self.modell, '-l', 'de', '--host', '127.0.0.1',
+             '--port', str(self.port), '-nt', '-sns'],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(120):                              # Modell laden dauert ein paar Sekunden
+            if self.prozess.poll() is not None:
+                self.fehler = 'whisper-server ist abgestürzt'
+                return False
+            try:
+                urllib.request.urlopen('http://127.0.0.1:%d/' % self.port, timeout=1).read()
+                self.fehler = ''
+                return True
+            except OSError:
+                time.sleep(0.5)
+        self.fehler = 'whisper-server antwortet nicht'
+        return False
+
+    def stopp(self):
+        if self.prozess and self.prozess.poll() is None:
+            self.prozess.terminate()
+
+    def erkenne(self, pcm8k, hinweis=''):
+        """int16-Array (8 kHz) -> erkannter Text ('' bei Stille oder Fehler)."""
+        if not self.starte():
+            return ''
+        pcm = np.asarray(pcm8k, dtype=np.float32)
+        spitze = float(np.abs(pcm).max()) if len(pcm) else 0.0
+        if spitze < 200:
+            return ''
+        pcm = pcm * (20000.0 / spitze)
+        # Whisper erwartet 16 kHz: linear verdoppeln genuegt bei Telefonbandbreite
+        x = np.arange(len(pcm) * 2) / 2.0
+        pcm16 = np.interp(x, np.arange(len(pcm)), pcm).astype(np.int16)
+        felder = {'temperature': '0.0', 'response_format': 'json', 'language': 'de', 'prompt': hinweis}
+        grenze = uuid.uuid4().hex
+        teile = []
+        for name, wert in felder.items():
+            teile.append(('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n'
+                          % (grenze, name, wert)).encode())
+        teile.append(('--%s\r\nContent-Disposition: form-data; name="file"; filename="a.wav"\r\n'
+                      'Content-Type: audio/wav\r\n\r\n' % grenze).encode())
+        teile.append(wav_bytes(pcm16, 16000))
+        teile.append(('\r\n--%s--\r\n' % grenze).encode())
+        anfrage = urllib.request.Request(
+            'http://127.0.0.1:%d/inference' % self.port, data=b''.join(teile),
+            headers={'Content-Type': 'multipart/form-data; boundary=' + grenze})
+        try:
+            with urllib.request.urlopen(anfrage, timeout=60) as antwort:
+                text = json.loads(antwort.read()).get('text', '')
+        except (OSError, ValueError) as fehler:
+            self.fehler = 'Erkennung fehlgeschlagen: %s' % fehler
+            return ''
+        text = ' '.join(text.split())
+        if any(e in text.lower() for e in ERFUNDEN):
+            return ''
+        return text
+
+
+# --------------------------------------------------------------------------- Befehl
+FUNKFLOSKELN = set('hier bitte kommen danke hallo guten abend also jetzt nochmal einmal dann aber oder '
+                   'eine einen einer diese dieser dieses mein dein euch alle zusammen gerne'.split())
+
+
+def befehl_aus_funkspruch(text, spiel):
+    """Filtert aus einem Funkspruch die Woerter, die das Spiel versteht.
+
+    'Hier ist DK1FO, ich nehme, äh, nimm bitte die Lampe, kommen' -> 'nimm lampe'
+    """
+    import difflib
+    vokabular = spiel.vokabular()
+    if not vokabular:
+        return text.strip()
+    schluss, einzeln, aliase = spiel.schlusswoerter(), spiel.einzelwoerter(), spiel.aliase()
+    lange = [w for w in vokabular if len(w) >= 4]
+    floskeln = FUNKFLOSKELN | spiel.fuellwoerter()
+    roh = re.findall(r'[0-9A-Za-zÄÖÜäöüß]+', text)
+    behalten = []                                   # (wort, art)
+    for wort in roh:
+        w = spiel.normalisiere(wort)
+        w = aliase.get(w, w)
+        if w.isdigit():
+            # Ziffern stecken auch in Rufzeichen: nur direkt nach einem Befehlswort oder allein
+            if (behalten and behalten[-1][1] == 'wort') or len(roh) <= 3:
+                behalten.append((w, 'zahl'))
+            continue
+        if w in einzeln:
+            behalten.append((w, 'einzeln'))
+            continue
+        if w in schluss:
+            behalten.append((w, 'schluss'))
+            continue
+        if w not in vokabular:
+            # leicht verhoerte Woerter ('nehm', 'Zerg') dem aehnlichsten bekannten zuordnen
+            nah = difflib.get_close_matches(w, lange, n=1, cutoff=0.85) if len(w) >= 4 and w not in floskeln else []
+            if not nah:
+                continue
+            w = nah[0]
+        # Selbstkorrektur ("ich nehme, aeh, nimm ..."): von gleichartigen Nachbarn zaehlt der letzte
+        art = spiel.wortart(w)
+        if art and behalten and behalten[-1][1] == 'wort' and spiel.wortart(behalten[-1][0]) == art:
+            behalten.pop()
+        behalten.append((w, 'wort'))
+    hat_wort = any(art == 'wort' for _, art in behalten)
+    if hat_wort:
+        letzter = max(i for i, (_, art) in enumerate(behalten) if art in ('wort', 'zahl'))
+        behalten = [(w, art) for i, (w, art) in enumerate(behalten)
+                    if art in ('wort', 'zahl') or (art == 'schluss' and i > letzter)]
+    else:
+        behalten = [(w, art) for w, art in behalten if art in ('einzeln', 'zahl')][:1]
+    return ' '.join(w for w, _ in behalten)
