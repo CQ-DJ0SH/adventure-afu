@@ -181,7 +181,9 @@ class DmrNetz:
         strom = p[16:20]
         privat = bool(bits & 0x40)
         rahmentyp = (bits >> 4) & 3              # 0 Sprache, 1 Sprache mit Sync, 2 Daten
-        if privat or ziel != self.tg or quelle == self.dmr_id or self.sendet:
+        # Die eigene DMR-ID wird nicht ausgefiltert: der Spielleiter darf per Handfunkgeraet oder
+        # App mitspielen. Eigene Sendungen schickt der Master ohnehin nicht zurueck.
+        if privat or ziel != self.tg or self.sendet:
             return
         if rahmentyp == 2:
             if bits & 0x0F == 2 and self._rx and self._rx.strom == strom:

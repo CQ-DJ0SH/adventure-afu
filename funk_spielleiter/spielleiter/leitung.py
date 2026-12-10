@@ -424,12 +424,32 @@ class Spielleiter:
         eintrag['status'] = 'gesendet' if ok else 'abgebrochen'
 
     # ---------------------------------------------------------------- Empfang
+    def _pruefe_abo(self):
+        """Der Master stellt eine Talkgroup nur zu, wenn sie fuer den Hotspot fest eingetragen ist
+        (oder nachdem man selbst darin gesendet hat). Das laesst sich oeffentlich nachsehen."""
+        hotspot, tg = self.hotspot_id(), int(self.cfg['tg'])
+        try:
+            with urllib.request.urlopen('https://api.brandmeister.network/v2/device/%d/talkgroup' % hotspot,
+                                        timeout=8) as antwort:
+                gruppen = {int(g.get('talkgroup', 0)) for g in json.load(antwort)}
+        except Exception:
+            return
+        if tg in gruppen:
+            self.hinweis('Talkgroup %d ist für den Hotspot fest eingetragen – Empfang ist möglich.' % tg)
+        else:
+            self.hinweis('Achtung: Talkgroup %d ist für den Hotspot %d bei BrandMeister nicht eingetragen. '
+                         'Bis dahin kommt aus der Gruppe nichts an. Im BrandMeister-Dashboard unter '
+                         '„Meine Hotspots“ → %d → „Static Talkgroups“ die %d hinzufügen.' % (tg, hotspot, hotspot, tg))
+
     def _vom_netz(self, art, **d):
-        if art == 'verbindung':
+        if art == 'hinweis':
+            self.hinweis(d['text'])
+        elif art == 'verbindung':
             if d['fehler']:
                 self.hinweis('Verbindung: ' + d['fehler'])
             elif d['zustand'] == 'verbunden':
                 self.hinweis('Am Master angemeldet als %s.' % self.hotspot_id())
+                threading.Thread(target=self._pruefe_abo, daemon=True).start()
         elif art == 'rx_beginn':
             self.rx_aktiv = {'dmr_id': d['quelle'], 'rufzeichen': self._rufzeichen(d['quelle'])[0],
                              'seit': time.time()}

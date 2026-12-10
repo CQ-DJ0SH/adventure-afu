@@ -42,6 +42,13 @@ Funkspruch („Hier ist DK1FO, nimm bitte die Lampe, kommen“) den Befehl („n
 
 ## Hinweise
 
+- **Empfang braucht eine statische Talkgroup:** Der Master stellt dem Hotspot eine Talkgroup nur zu,
+  wenn sie für ihn fest eingetragen ist (BrandMeister-Dashboard → „Meine Hotspots“ → Hotspot-ID →
+  „Edit“ → „Static Talkgroups“). Die „Terminal Affiliations“ in SelfCare gelten nur für die
+  Benutzer-ID, nicht für den Hotspot. Nach dem Verbinden steht im Verlauf, ob der Eintrag da ist.
+- **„Empfang hören“** (oben rechts) schaltet das Abspielen empfangener Funksprüche ab; die Ansagen
+  des Spiels bleiben hörbar.
+
 - Der Software-Vocoder `blip25-vocoder` ist laut Autor nur für Forschung und Interoperabilität
   gedacht (US-Patent 8359197 läuft bis Mai 2028).
 - Gesendet wird unter deinem Rufzeichen; die Rufzeichennennung lässt sich im Dashboard einstellen.

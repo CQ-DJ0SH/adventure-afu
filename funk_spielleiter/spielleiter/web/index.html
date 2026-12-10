@@ -75,6 +75,7 @@ button:disabled { opacity: .45; cursor: default; }
   <span class="pille" id="spielpille">kein Spiel</span>
   <span class="fuell"></span>
   <label class="schalter" style="margin:0"><input type="checkbox" id="mithoeren" checked> Mithören</label>
+  <label class="schalter" style="margin:0" title="Aus: empfangene Funksprüche werden nicht abgespielt, nur die Ansagen des Spiels. Im Verlauf lassen sie sich weiter einzeln anhören."><input type="checkbox" id="rx_hoeren" checked> Empfang hören</label>
   <button id="sendeschalter" title="Hauptschalter: Solange er aus ist, geht nichts auf den Funk.">Sender aus</button>
 </header>
 <main>
@@ -283,7 +284,7 @@ function zeige(z) {
     const neu = baue(e); neu.dataset.bild = bild;
     if (k) k.replaceWith(neu); else liste.prepend(neu);
     elemente.set(e.id, neu);
-    if (e.clip && e.id > gesehen && !erster && z.ton && $('mithoeren').checked) abspielen(e.clip);
+    if (e.clip && e.id > gesehen && !erster && z.ton && $('mithoeren').checked && (e.art !== 'rx' || $('rx_hoeren').checked)) abspielen(e.clip);
   });
   if (z.verlauf.length) gesehen = Math.max(gesehen, z.verlauf[z.verlauf.length - 1].id);
   if (!z.verlauf.length && !liste.children.length) liste.append(el('div', 'leer', 'Noch nichts passiert. Spiel starten oder unten rechts testen.'));
@@ -424,6 +425,9 @@ document.querySelectorAll('main > :first-child section, main > :last-child secti
   kopf.addEventListener('click', um);
   kopf.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); um(); } });
 });
+
+$('rx_hoeren').checked = localStorage.getItem('rx-hoeren') !== '0';
+$('rx_hoeren').addEventListener('change', () => localStorage.setItem('rx-hoeren', $('rx_hoeren').checked ? '1' : '0'));
 
 let strom = null;
 function verbinde_strom() {           // die juengste Verbindung bekommt den Mithoerton
