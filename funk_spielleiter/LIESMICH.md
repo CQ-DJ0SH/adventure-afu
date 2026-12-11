@@ -1,5 +1,7 @@
 # Funk-Spielleiter
 
+🇬🇧 [English version](README.en.md)
+
 Textspiele per Sprache über eine DMR-Talkgroup spielen – ohne HamTalk. Das Programm meldet
 sich selbst wie ein Hotspot bei BrandMeister an, kodiert und dekodiert die Sprache (AMBE+2),
 spricht die Spielausgabe und erkennt die Befehle der Mitspieler.
@@ -8,6 +10,15 @@ spricht die Spielausgabe und erkennt die Befehle der Mitspieler.
 
 Doppelklick auf `start.command` (oder `.venv/bin/python start.py`). Das Dashboard öffnet sich
 unter http://127.0.0.1:8621/ und ist nur auf diesem Mac erreichbar.
+
+## Sprache
+
+Die Auswahl **Deutsch / English** oben rechts im Dashboard stellt alles gemeinsam um: Spieltexte und
+Vorschläge (Adventure nimmt auf Englisch seine Originaltexte), die Ansagen des Spielleiters,
+Rufzeichennennung und Schlusswort (solange sie nicht selbst geschrieben sind), das Funkalphabet,
+die Sprache der Erkennung, die Liste der macOS-Stimmen und das Dashboard. Ein laufendes Spiel geht
+an derselben Stelle in der anderen Sprache weiter; die zuletzt gewählte Stimme wird je Sprache
+gemerkt. Gespeichert wird die Wahl als `sprache` (`de` oder `en`) in `einstellungen.json`.
 
 ## Ablauf am Montag
 
@@ -31,6 +42,7 @@ Durchgang (dann bucht BrandMeister sie dynamisch).
 | `spielleiter/dmr_rahmen.py` | DMR-Sprachbursts bauen und zerlegen |
 | `spielleiter/vocoder.py` | AMBE+2-Codec (austauschbar, z. B. gegen einen DVSI-Stick) |
 | `spielleiter/sprache.py` | Sprachausgabe (`say`), Erkennung (whisper.cpp), Befehlsfilter |
+| `spielleiter/texte.py` | englische Fassung der Meldungen, Funkalphabete |
 | `spielleiter/leitung.py` | Ablaufsteuerung und Einstellungen |
 | `spielleiter/web.py`, `web/index.html` | Dashboard |
 
@@ -39,6 +51,10 @@ Durchgang (dann bucht BrandMeister sie dynamisch).
 `spielleiter/spiele/zahlenraten.py` kopieren, `NAME`, `start()` und `eingabe()` füllen – es
 erscheint danach in der Spielauswahl. Mit `vokabular()` filtert der Spielleiter aus dem
 Funkspruch („Hier ist DK1FO, nimm bitte die Lampe, kommen“) den Befehl („nimm lampe“).
+
+Kann ein Spiel mehrere Sprachen, nennt es sie in `SPRACHEN = ('de', 'en')` und nimmt die Sprache
+in `erzeuge(ordner, sprache)` entgegen; Anzeigenamen je Sprache stehen in `NAMEN`. Ein Spiel ohne
+`SPRACHEN` bleibt einfach deutsch.
 
 ## Hinweise
 

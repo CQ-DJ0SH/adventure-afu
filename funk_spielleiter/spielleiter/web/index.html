@@ -73,6 +73,7 @@ button:disabled { opacity: .45; cursor: default; }
 .warte:first-child { border-top: 0; } .warte span { flex: 1; overflow-wrap: anywhere; }
 #ptt { width: 100%; padding: 14px; font-weight: 600; } #ptt.aktiv { background: var(--rot); border-color: var(--rot); color: #fff; }
 .leer { color: var(--leise); font-size: 13px; }
+header select#sprache { width: auto; padding: 3px 6px; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -84,6 +85,7 @@ button:disabled { opacity: .45; cursor: default; }
   <span class="fuell"></span>
   <label class="schalter" style="margin:0"><input type="checkbox" id="mithoeren" checked> Mithören</label>
   <label class="schalter" style="margin:0" title="Aus: empfangene Funksprüche werden nicht abgespielt, nur die Ansagen des Spiels. Im Verlauf lassen sie sich weiter einzeln anhören."><input type="checkbox" id="rx_hoeren" checked> Empfang hören</label>
+  <select id="sprache" data-cfg title="Sprache des Spiels, der Ansagen, der Erkennung und dieser Seite" aria-label="Sprache / Language"><option value="de">Deutsch</option><option value="en">English</option></select>
   <button id="thema" class="klein" title="Zwischen hellem und dunklem Farbschema wechseln"></button>
   <button id="sendeschalter" title="Hauptschalter: Solange er aus ist, geht nichts auf den Funk.">Sender aus</button>
 </header>
@@ -194,6 +196,174 @@ button:disabled { opacity: .45; cursor: default; }
 <script>
 const $ = id => document.getElementById(id);
 let Z = null, gesehen = 0, erster = true;
+
+// ---- Zwei Sprachen: Deutsch steht im Quelltext, EN ist die Uebersetzung. t('… {0} …', wert)
+let LANG = 'de';
+const EN = {
+   "Funk-": "Radio ",
+   "Spielleiter": "Game Master",
+   "Erkennung": "Recognition",
+   "kein Spiel": "no game",
+   "Mithören": "Monitor",
+   "Empfang hören": "Hear reception",
+   "Aus: empfangene Funksprüche werden nicht abgespielt, nur die Ansagen des Spiels. Im Verlauf lassen sie sich weiter einzeln anhören.": "Off: received transmissions are not played, only the game’s announcements. You can still listen to each one in the log.",
+   "Zwischen hellem und dunklem Farbschema wechseln": "Switch between light and dark colour scheme",
+   "Hauptschalter: Solange er aus ist, geht nichts auf den Funk.": "Master switch: while it is off, nothing goes on the air.",
+   "Sender aus": "Transmitter off",
+   "Sprache des Spiels, der Ansagen, der Erkennung und dieser Seite": "Language of the game, the announcements, the recognition and this page",
+   "BrandMeister-Anmeldung": "BrandMeister login",
+   "Rufzeichen": "Callsign",
+   "Zwei Ziffern, z. B. 01. Damit meldet sich der Spielleiter als eigener Hotspot an und HamTalk kann parallel verbunden bleiben.": "Two digits, e.g. 01. The game master then logs in as a hotspot of its own and HamTalk can stay connected in parallel.",
+   "Hotspot-Endung": "Hotspot suffix",
+   "leer": "empty",
+   "Hotspot-Passwort (SelfCare) –": "Hotspot password (SelfCare) –",
+   "nicht gespeichert": "not stored",
+   "nur zum Ändern eingeben": "enter only to change it",
+   "Sichern": "Store",
+   "Verbinden": "Connect",
+   "Trennen": "Disconnect",
+   "Das Passwort liegt nur im Schlüsselbund dieses Macs. Mit derselben DMR-ID kann immer nur ein Programm angemeldet sein – HamTalk vorher beenden oder eine Hotspot-Endung eintragen.": "The password is kept only in this Mac’s keychain. Only one program can be logged in with the same DMR ID – quit HamTalk first or enter a hotspot suffix.",
+   "Spiel": "Game",
+   "Neu starten": "Start new game",
+   "Spielpause": "Pause game",
+   "Beenden": "End",
+   "Spielpause: Funksprüche werden mitgeschrieben, aber nicht gespielt. Deine eigenen Befehle gehen weiter.": "Game paused: transmissions are logged but not played. Your own commands still work.",
+   "Spielstand speichern": "Save game",
+   "Name, z. B. Montag 1": "Name, e.g. Monday 1",
+   "Speichern": "Save",
+   "Gespeicherte Spielstände": "Saved games",
+   "Laden": "Load",
+   "Löschen": "Delete",
+   "Gewählten Spielstand löschen": "Delete the selected saved game",
+   "Nach jedem Zug wird zusätzlich der Stand „automatisch“ gesichert.": "After every move the state is also saved as “automatisch”.",
+   "Erkannte Befehle": "Recognised commands",
+   "erst nach meiner Bestätigung spielen": "play only after my confirmation",
+   "automatisch spielen": "play automatically",
+   "nur anzeigen": "only show",
+   "Befehl mit Rufzeichen wiederholen": "Repeat command with callsign",
+   "Die Antwort beginnt mit dem Rufzeichen dessen, der den Befehl gefunkt hat – gesprochen im Funkalphabet.": "The answer starts with the callsign of whoever sent the command – spoken in the phonetic alphabet.",
+   "Rufzeichen des Empfängers voranstellen": "Prefix the recipient’s callsign",
+   "Sprachausgabe": "Speech output",
+   "Stimme": "Voice",
+   "Wörter/min": "Words/min",
+   "Durchgang (s)": "Over (s)",
+   "Pause (s)": "Pause (s)",
+   "Rufzeichennennung": "Station identification",
+   "alle … Minuten": "every … minutes",
+   "Schlusswort": "Closing word",
+   "Kanal": "Channel",
+   "Verlauf": "Log",
+   "Sendeliste": "Transmit queue",
+   "Anhalten": "Hold",
+   "Alles stoppen": "Stop everything",
+   "Vorschläge für den nächsten Zug": "Suggestions for the next move",
+   "Richtigen Zug markieren (★, nur hier sichtbar)": "Mark the correct move (★, visible only here)",
+   "Den Mitspielern ansagen": "Announce to the players",
+   "wenn es hakt": "when stuck",
+   "nach jeder Antwort": "after every answer",
+   "nie von selbst": "never automatically",
+   "Jetzt ansagen": "Announce now",
+   "Ein Klick auf einen Vorschlag spielt ihn sofort. „Wenn es hakt“ heißt: dieselbe Antwort kam zweimal, oder zwei Funksprüche hintereinander enthielten keinen Befehl.": "Clicking a suggestion plays it at once. “When stuck” means: the same answer came twice, or two transmissions in a row contained no command.",
+   "Befehl direkt ans Spiel": "Command straight to the game",
+   "z. B. nimm Lampe": "e.g. take lamp",
+   "Spielen": "Play",
+   "Eigene Ansage (wird gesprochen)": "Your own announcement (will be spoken)",
+   "z. B. Willkommen zur Montagsrunde …": "e.g. Welcome to the Monday round …",
+   "Ansagen": "Announce",
+   "Test ohne Funk": "Test without radio",
+   "Gedrückt halten und sprechen": "Hold down and speak",
+   "Die Aufnahme läuft durch denselben Vocoder und dieselben DMR-Rahmen wie ein echter Durchgang.": "The recording passes through the same vocoder and the same DMR frames as a real over.",
+   "Sprechprobe (Text wird von einer anderen Stimme „gefunkt“)": "Speech test (the text is “transmitted” by another voice)",
+   "Testen": "Test",
+   "verbinde …": "connecting …",
+   "Fehler": "Error",
+   "getrennt": "disconnected",
+   "Erkennung bereit": "Recognition ready",
+   "Erkennung lädt …": "Recognition loading …",
+   "Erkennung fehlt": "Recognition missing",
+   "Der Ton läuft gerade in einem anderen Dashboard-Fenster. Anklicken holt ihn hierher.": "The audio is currently playing in another dashboard window. Click to bring it here.",
+   "Sprachmodell bereit.": "Voice model ready.",
+   "Sprachmodell lädt – bis dahin spricht die Systemstimme.": "Voice model loading – until then the system voice speaks.",
+   " – Pause": " – paused",
+   "Weiterspielen": "Resume game",
+   "gespeichert": "stored",
+   "Sender scharf": "Transmitter armed",
+   "Sender scharf (nicht verbunden)": "Transmitter armed (not connected)",
+   "Fortsetzen": "Continue",
+   "Sendung läuft": "Transmitting",
+   "spricht …": "is speaking …",
+   "Kanal frei": "Channel clear",
+   "Kanal frei – Ausgabe nur hier im Dashboard": "Channel clear – output only here in the dashboard",
+   "Vom Master ist seit dem Verbinden noch kein Sprachpaket gekommen.": "No voice packet has arrived from the master since connecting.",
+   "Letztes Sprachpaket vom Master: {0}, von {1} an {2} ({3} Pakete bisher)": "Last voice packet from the master: {0}, from {1} to {2} ({3} packets so far)",
+   " – verworfen: {0}": " – discarded: {0}",
+   "★ Lösungsweg: {0}": "★ Walkthrough: {0}",
+   "nächster Zug": "next move",
+   "Richtiger Zug laut Lösungsplan": "Correct move according to the walkthrough",
+   "Keine Vorschläge in dieser Lage.": "No suggestions in this situation.",
+   "Kein Spiel aktiv.": "No game active.",
+   "Nichts in der Warteschlange.": "Nothing in the queue.",
+   "Streichen": "Remove",
+   "Noch nichts passiert. Spiel starten oder unten rechts testen.": "Nothing has happened yet. Start a game or test at the bottom right.",
+   "wird erkannt …": "recognising …",
+   "wartet auf dich": "waiting for you",
+   "gespielt": "played",
+   "verworfen": "discarded",
+   "kein Befehl erkannt": "no command recognised",
+   "zu kurz": "too short",
+   "kein Spiel aktiv": "no game active",
+   "Spielpause – nicht gewertet": "paused – not counted",
+   "ohne Erkennung": "no recognition",
+   "auf Sendung": "on air",
+   "gesendet": "sent",
+   "nur Dashboard": "dashboard only",
+   "abgebrochen": "aborted",
+   "Ausgabe": "Output",
+   "▶ anhören": "▶ listen",
+   "„{0}“": "“{0}”",
+   "(nichts verstanden)": "(nothing understood)",
+   "Befehl fürs Spiel": "Command for the game",
+   "Befehl von {0}": "Command from {0}",
+   "Verwerfen": "Discard",
+   "Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als {0} in die Talkgroup {1}.": "Arm the transmitter?\n\nFrom now on all output goes out as {0} to talkgroup {1}.",
+   "Laufendes Spiel verwerfen und neu beginnen?": "Discard the running game and start anew?",
+   "Stand {0}": "Save {0}",
+   "Laufendes Spiel durch den Spielstand „{0}“ ersetzen?": "Replace the running game with the saved game “{0}”?",
+   "Spielstand „{0}“ endgültig löschen?": "Permanently delete the saved game “{0}”?",
+   "Aufnahme läuft – loslassen zum Senden": "Recording – release to send",
+   "Kein Zugriff aufs Mikrofon: {0}": "No access to the microphone: {0}",
+   "☾ Dunkel": "☾ Dark",
+   "☀ Hell": "☀ Light",
+   "Hier ist DK1FO, nimm die Lampe, kommen": "This is DK1FO, take the lamp, over"
+  };
+function t(s, ...werte) {
+  let r = LANG === 'en' && EN[s] !== undefined ? EN[s] : s;
+  werte.forEach((w, i) => { r = r.replace('{' + i + '}', w); });
+  return r;
+}
+const gebiet = () => LANG === 'en' ? 'en-GB' : 'de-DE';
+// Feste Texte der Seite einmal einsammeln (deutsch) und bei jedem Sprachwechsel neu setzen
+const fest = [];
+(function () {
+  const lauf = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = lauf.nextNode())) if (n.nodeValue.trim() && !n.parentElement.closest('script')) fest.push([n, 'text', n.nodeValue]);
+  document.querySelectorAll('[title], [placeholder]').forEach(e => ['title', 'placeholder'].forEach(a => { if (e.getAttribute(a)) fest.push([e, a, e.getAttribute(a)]); }));
+})();
+const PROBE = 'Hier ist DK1FO, nimm die Lampe, kommen';
+function uebersetze_seite() {
+  const probe_alt = [PROBE, EN[PROBE]].includes($('probe').value);
+  fest.forEach(([n, art, de]) => {
+    if (art === 'text') { if (n.isConnected) n.nodeValue = de.replace(de.trim(), t(de.trim())); }
+    else n.setAttribute(art, t(de));
+  });
+  if (probe_alt) $('probe').value = t(PROBE);
+  document.documentElement.lang = LANG;
+  document.title = t('Funk-') + t('Spielleiter');
+  elemente.forEach(k => { k.dataset.bild = ''; });          // Verlauf und Vorschlaege neu zeichnen
+  $('vorschlaege').dataset.inhalt = '';
+  setze_thema(document.documentElement.dataset.thema === 'hell');
+}
 const elemente = new Map(), abspielliste = [];
 let spielt = false;
 
@@ -201,7 +371,7 @@ async function sende(aktion, daten) {
   const r = await fetch('/api/' + aktion, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten || {}) });
   return r.ok;
 }
-const uhr = t => new Date(t * 1000).toLocaleTimeString('de-DE');
+const uhr = zeit => new Date(zeit * 1000).toLocaleTimeString(gebiet());
 function el(tag, klasse, text) { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; }
 
 // ---- Einstellungen: jede Aenderung sofort sichern
@@ -229,42 +399,43 @@ function fuelle(select, eintraege, wert) {
 // ---- Anzeige
 function zeige(z) {
   Z = z;
+  if ((z.cfg.sprache || 'de') !== LANG) { LANG = z.cfg.sprache || 'de'; uebersetze_seite(); }
   fuelle($('stimme'), z.stimmen.map(s => [s, s]), z.cfg.stimme);
   fuelle($('spiel'), Object.entries(z.spiele), z.spiel.name || z.cfg.spiel);
-  fuelle($('staende'), z.spielstaende.map(s => [s.name, s.name + ' · ' + new Date(s.zeit * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })]), $('staende').value || (z.spielstaende[0] || {}).name);
+  fuelle($('staende'), z.spielstaende.map(s => [s.name, s.name + ' · ' + new Date(s.zeit * 1000).toLocaleString(gebiet(), { dateStyle: 'short', timeStyle: 'short' })]), $('staende').value || (z.spielstaende[0] || {}).name);
   zeige_cfg(z.cfg);
   const v = z.verbindung;
   $('vpunkt').className = 'punkt ' + ({ verbunden: 'gruen', verbinde: 'gelb blink', fehler: 'rot' }[v.zustand] || '');
-  $('vtext').textContent = { verbunden: 'BrandMeister · TG ' + z.cfg.tg, verbinde: 'verbinde …', fehler: 'Fehler', getrennt: 'getrennt' }[v.zustand];
+  $('vtext').textContent = { verbunden: 'BrandMeister · TG ' + z.cfg.tg, verbinde: t('verbinde …'), fehler: t('Fehler'), getrennt: t('getrennt') }[v.zustand];
   $('vtext').title = v.fehler || '';
   $('epunkt').className = 'punkt ' + (z.erkennung.bereit ? 'gruen' : z.erkennung.verfuegbar ? 'gelb blink' : 'rot');
-  $('etext').textContent = z.erkennung.bereit ? 'Erkennung bereit' : z.erkennung.verfuegbar ? 'Erkennung lädt …' : 'Erkennung fehlt';
-  $('mithoeren').parentElement.title = z.ton ? '' : 'Der Ton läuft gerade in einem anderen Dashboard-Fenster. Anklicken holt ihn hierher.';
+  $('etext').textContent = t(z.erkennung.bereit ? 'Erkennung bereit' : z.erkennung.verfuegbar ? 'Erkennung lädt …' : 'Erkennung fehlt');
+  $('mithoeren').parentElement.title = z.ton ? '' : t('Der Ton läuft gerade in einem anderen Dashboard-Fenster. Anklicken holt ihn hierher.');
   if (!z.ton) $('mithoeren').checked = false;
   $('mithoeren').parentElement.style.opacity = z.ton ? 1 : .45;
   const sm = z.sprachmodell;
-  $('stimmhinweis').textContent = !sm.gewaehlt ? '' : sm.bereit ? 'Sprachmodell bereit.' : (sm.fehler || 'Sprachmodell lädt – bis dahin spricht die Systemstimme.');
-  $('spielpille').textContent = z.spiel.laeuft ? z.spiele[z.spiel.name] + (z.pause ? ' – Pause' : '') : 'kein Spiel';
-  $('spielpause').textContent = z.pause ? 'Weiterspielen' : 'Spielpause';
+  $('stimmhinweis').textContent = !sm.gewaehlt ? '' : sm.bereit ? t('Sprachmodell bereit.') : (sm.fehler || t('Sprachmodell lädt – bis dahin spricht die Systemstimme.'));
+  $('spielpille').textContent = z.spiel.laeuft ? z.spiele[z.spiel.name] + (z.pause ? t(' – Pause') : '') : t('kein Spiel');
+  $('spielpause').textContent = t(z.pause ? 'Weiterspielen' : 'Spielpause');
   $('spielpause').classList.toggle('haupt', !!z.pause);
   $('spielpause').disabled = !z.spiel.laeuft;
   $('pausenhinweis').hidden = !z.pause;
-  $('pwstand').textContent = z.passwort_gespeichert ? 'gespeichert' : 'nicht gespeichert';
+  $('pwstand').textContent = t(z.passwort_gespeichert ? 'gespeichert' : 'nicht gespeichert');
   const an = z.cfg.senden_erlaubt;
   $('sendeschalter').className = an ? 'an' : '';
-  $('sendeschalter').textContent = an ? (v.zustand === 'verbunden' ? 'Sender scharf' : 'Sender scharf (nicht verbunden)') : 'Sender aus';
-  $('anhalten').textContent = z.angehalten ? 'Fortsetzen' : 'Anhalten';
+  $('sendeschalter').textContent = t(an ? (v.zustand === 'verbunden' ? 'Sender scharf' : 'Sender scharf (nicht verbunden)') : 'Sender aus');
+  $('anhalten').textContent = t(z.angehalten ? 'Fortsetzen' : 'Anhalten');
 
   const j = $('jetzt'); j.replaceChildren();
-  if (z.sendet) { j.append(el('span', 'punkt rot blink'), el('b', '', 'Sendung läuft'), el('span', '', z.sendet.text.slice(0, 90))); }
-  else if (z.rx_aktiv) { j.append(el('span', 'punkt gruen blink'), el('b', '', z.rx_aktiv.rufzeichen), el('span', '', 'spricht …')); }
-  else { j.append(el('span', 'punkt'), el('span', 'leer', an && v.zustand === 'verbunden' ? 'Kanal frei' : 'Kanal frei – Ausgabe nur hier im Dashboard')); }
+  if (z.sendet) { j.append(el('span', 'punkt rot blink'), el('b', '', t('Sendung läuft')), el('span', '', z.sendet.text.slice(0, 90))); }
+  else if (z.rx_aktiv) { j.append(el('span', 'punkt gruen blink'), el('b', '', z.rx_aktiv.rufzeichen), el('span', '', t('spricht …'))); }
+  else { j.append(el('span', 'punkt'), el('span', 'leer', t(an && v.zustand === 'verbunden' ? 'Kanal frei' : 'Kanal frei – Ausgabe nur hier im Dashboard'))); }
 
   const nd = z.netzdiagnose || {};
   let dtext = '';
   if (v.zustand === 'verbunden') {
-    if (!nd.zeit) dtext = 'Vom Master ist seit dem Verbinden noch kein Sprachpaket gekommen.';
-    else dtext = 'Letztes Sprachpaket vom Master: ' + new Date(nd.zeit * 1000).toLocaleTimeString('de-DE') + ', von ' + (nd.rufzeichen || nd.quelle) + ' an ' + nd.ziel + ' (' + nd.pakete + ' Pakete bisher)' + (nd.grund ? ' – verworfen: ' + nd.grund : '');
+    if (!nd.zeit) dtext = t('Vom Master ist seit dem Verbinden noch kein Sprachpaket gekommen.');
+    else dtext = t('Letztes Sprachpaket vom Master: {0}, von {1} an {2} ({3} Pakete bisher)', uhr(nd.zeit), nd.rufzeichen || nd.quelle, nd.ziel, nd.pakete) + (nd.grund ? t(' – verworfen: {0}', nd.grund) : '');
   }
   $('netzdiagnose').textContent = dtext;
 
@@ -273,21 +444,21 @@ function zeige(z) {
   const vliste = z.vorschlaege.slice();
   const gleich = (a, b) => a.toLowerCase() === b.toLowerCase();
   if (lz && !vliste.some(v => gleich(v, lz))) vliste.unshift(lz);
-  $('loesung_etappe').textContent = lz ? '★ Lösungsweg: ' + (z.loesung.etappe || 'nächster Zug') : '';
-  if (vs.dataset.inhalt !== JSON.stringify([vliste, lz])) {
-    vs.dataset.inhalt = JSON.stringify([vliste, lz]);
+  $('loesung_etappe').textContent = lz ? t('★ Lösungsweg: {0}', z.loesung.etappe || t('nächster Zug')) : '';
+  if (vs.dataset.inhalt !== JSON.stringify([vliste, lz, LANG])) {
+    vs.dataset.inhalt = JSON.stringify([vliste, lz, LANG]);
     vs.replaceChildren(...vliste.map(v => {
       const richtig = lz && gleich(v, lz);
       const b = el('button', richtig ? 'richtig' : '', (richtig ? '★ ' : '') + v);
-      if (richtig) b.title = 'Richtiger Zug laut Lösungsplan';
+      if (richtig) b.title = t('Richtiger Zug laut Lösungsplan');
       b.onclick = () => sende('befehl', { text: v, von: '' }); return b; }));
-    if (!z.vorschlaege.length) vs.append(el('span', 'leer', z.spiel.laeuft ? 'Keine Vorschläge in dieser Lage.' : 'Kein Spiel aktiv.'));
+    if (!z.vorschlaege.length) vs.append(el('span', 'leer', t(z.spiel.laeuft ? 'Keine Vorschläge in dieser Lage.' : 'Kein Spiel aktiv.')));
   }
 
   const sl = $('sendeliste'); sl.replaceChildren();
-  if (!z.sendeliste.length) sl.append(el('div', 'leer', 'Nichts in der Warteschlange.'));
+  if (!z.sendeliste.length) sl.append(el('div', 'leer', t('Nichts in der Warteschlange.')));
   z.sendeliste.forEach(s => {
-    const w = el('div', 'warte'); const b = el('button', 'klein', 'Streichen');
+    const w = el('div', 'warte'); const b = el('button', 'klein', t('Streichen'));
     b.onclick = () => sende('verwerfen', { id: s.id });
     w.append(el('span', '', s.text), b); sl.append(w);
   });
@@ -296,7 +467,7 @@ function zeige(z) {
   const ids = new Set(z.verlauf.map(e => e.id));
   for (const [id, knoten] of elemente) if (!ids.has(id)) { knoten.remove(); elemente.delete(id); }
   z.verlauf.forEach(e => {
-    const bild = JSON.stringify(e);
+    const bild = LANG + JSON.stringify(e);
     let k = elemente.get(e.id);
     if (k && k.dataset.bild === bild) return;
     if (k && k.contains(document.activeElement)) return;       // Tippen nicht unterbrechen
@@ -309,7 +480,7 @@ function zeige(z) {
     angespielt.set(e.id, cl.length);
   });
   if (z.verlauf.length) gesehen = Math.max(gesehen, z.verlauf[z.verlauf.length - 1].id);
-  if (!z.verlauf.length && !liste.children.length) liste.append(el('div', 'leer', 'Noch nichts passiert. Spiel starten oder unten rechts testen.'));
+  if (!z.verlauf.length && !liste.children.length) liste.append(el('div', 'leer', t('Noch nichts passiert. Spiel starten oder unten rechts testen.')));
   erster = false;
 }
 
@@ -325,18 +496,18 @@ function baue(e) {
   if (e.art === 'rx') {
     kopf.append(el('b', '', e.rufzeichen), el('span', '', [e.name, e.dauer.toFixed(1) + ' s'].filter(Boolean).join(' · ')));
   } else if (e.art === 'tx') {
-    kopf.append(el('b', '', 'Ausgabe'), el('span', '', e.dauer.toFixed(0) + ' s'));
+    kopf.append(el('b', '', t('Ausgabe')), el('span', '', e.dauer.toFixed(0) + ' s'));
   } else {
-    kopf.append(el('b', '', 'Spiel'), el('span', '', (e.von ? e.von + ': ' : '') + e.befehl));
+    kopf.append(el('b', '', t('Spiel')), el('span', '', (e.von ? e.von + ': ' : '') + e.befehl));
   }
-  if (e.status) { const s = STATUS[e.status] || [e.status, '']; kopf.append(el('span', 'marke ' + s[1], s[0])); }
-  if (clips(e).length) { const b = el('button', 'klein', '▶ anhören'); b.onclick = () => abspielen(clips(e), true); kopf.append(b); }
+  if (e.status) { const s = STATUS[e.status] || [e.status, '']; kopf.append(el('span', 'marke ' + s[1], t(s[0]))); }
+  if (clips(e).length) { const b = el('button', 'klein', t('▶ anhören')); b.onclick = () => abspielen(clips(e), true); kopf.append(b); }
   if (e.art === 'rx') {
-    k.append(el('div', 'txt', e.text ? '„' + e.text + '“' : (e.status === 'erkenne' ? '' : '(nichts verstanden)')));
+    k.append(el('div', 'txt', e.text ? t('„{0}“', e.text) : (e.status === 'erkenne' ? '' : t('(nichts verstanden)'))));
     if (['offen', 'kein_befehl', 'verworfen'].includes(e.status)) {
-      const z = el('div', 'entscheid'); const f = el('input'); f.type = 'text'; f.value = e.befehl; f.placeholder = 'Befehl fürs Spiel';
-      f.setAttribute('aria-label', 'Befehl von ' + e.rufzeichen);
-      const ja = el('button', e.status === 'offen' ? 'haupt' : '', 'Spielen'), nein = el('button', '', 'Verwerfen');
+      const z = el('div', 'entscheid'); const f = el('input'); f.type = 'text'; f.value = e.befehl; f.placeholder = t('Befehl fürs Spiel');
+      f.setAttribute('aria-label', t('Befehl von {0}', e.rufzeichen));
+      const ja = el('button', e.status === 'offen' ? 'haupt' : '', t('Spielen')), nein = el('button', '', t('Verwerfen'));
       const los = () => f.value.trim() && sende('entscheiden', { id: e.id, befehl: f.value.trim() });
       ja.onclick = los; f.onkeydown = ev => { if (ev.key === 'Enter') { f.blur(); los(); } };
       nein.onclick = () => sende('entscheiden', { id: e.id });
@@ -378,22 +549,22 @@ async function naechster() {
 // ---- Knoepfe
 $('sendeschalter').onclick = () => {
   const an = !Z.cfg.senden_erlaubt;
-  if (an && !confirm('Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als ' + Z.cfg.rufzeichen + ' in die Talkgroup ' + Z.cfg.tg + '.')) return;
+  if (an && !confirm(t('Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als {0} in die Talkgroup {1}.', Z.cfg.rufzeichen, Z.cfg.tg))) return;
   sende('einstellungen', { senden_erlaubt: an });
 };
 $('verbinden').onclick = () => sende('verbinden');
 $('trennen').onclick = () => sende('trennen');
 $('pwspeichern').onclick = async () => { if ($('passwort').value && await sende('passwort', { passwort: $('passwort').value })) $('passwort').value = ''; };
-$('spielstart').onclick = () => { if (!Z.spiel.laeuft || confirm('Laufendes Spiel verwerfen und neu beginnen?')) sende('spielstart', { spiel: $('spiel').value }); };
+$('spielstart').onclick = () => { if (!Z.spiel.laeuft || confirm(t('Laufendes Spiel verwerfen und neu beginnen?'))) sende('spielstart', { spiel: $('spiel').value }); };
 $('spielende').onclick = () => sende('spielende');
 $('spielpause').onclick = () => sende('pause', { an: !Z.pause });
 $('stand_speichern').onclick = async () => {
-  const name = $('standname').value.trim() || 'Stand ' + new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }).replace(/[,:]/g, '.').replace(/\.\s/, ' ');
+  const name = $('standname').value.trim() || t('Stand {0}', new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }).replace(/[,:]/g, '.').replace(/\.\s/, ' '));
   if (await sende('stand_speichern', { name })) $('standname').value = '';
 };
 $('standname').onkeydown = e => { if (e.key === 'Enter') $('stand_speichern').click(); };
-$('stand_laden').onclick = () => { const n = $('staende').value; if (n && (!Z.spiel.laeuft || confirm('Laufendes Spiel durch den Spielstand „' + n + '“ ersetzen?'))) sende('stand_laden', { name: n }); };
-$('stand_loeschen').onclick = () => { const n = $('staende').value; if (n && confirm('Spielstand „' + n + '“ endgültig löschen?')) sende('stand_loeschen', { name: n }); };
+$('stand_laden').onclick = () => { const n = $('staende').value; if (n && (!Z.spiel.laeuft || confirm(t('Laufendes Spiel durch den Spielstand „{0}“ ersetzen?', n)))) sende('stand_laden', { name: n }); };
+$('stand_loeschen').onclick = () => { const n = $('staende').value; if (n && confirm(t('Spielstand „{0}“ endgültig löschen?', n))) sende('stand_loeschen', { name: n }); };
 $('vorschlaege_los').onclick = () => sende('vorschlaege');
 $('anhalten').onclick = () => sende('anhalten', { an: !Z.angehalten });
 $('alles_stopp').onclick = () => { abspielliste.length = 0; if (laufend) laufend.stop(); sende('verwerfen', {}); };
@@ -425,12 +596,12 @@ async function ptt_an() {
       for (let i = 0; i < f.length; i++) pcm[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
       fetch('/api/mikro', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: pcm.buffer });
     };
-    rekorder.start(); $('ptt').classList.add('aktiv'); $('ptt').textContent = 'Aufnahme läuft – loslassen zum Senden';
-  } catch (e) { alert('Kein Zugriff aufs Mikrofon: ' + e.message); }
+    rekorder.start(); $('ptt').classList.add('aktiv'); $('ptt').textContent = t('Aufnahme läuft – loslassen zum Senden');
+  } catch (e) { alert(t('Kein Zugriff aufs Mikrofon: {0}', e.message)); }
 }
 function ptt_aus() {
   if (!rekorder) return;
-  rekorder.stop(); rekorder = null; $('ptt').classList.remove('aktiv'); $('ptt').textContent = 'Gedrückt halten und sprechen';
+  rekorder.stop(); rekorder = null; $('ptt').classList.remove('aktiv'); $('ptt').textContent = t('Gedrückt halten und sprechen');
 }
 $('ptt').addEventListener('pointerdown', ptt_an);
 ['pointerup', 'pointerleave'].forEach(n => $('ptt').addEventListener(n, ptt_aus));
@@ -455,7 +626,7 @@ $('rx_hoeren').checked = localStorage.getItem('rx-hoeren') !== '0';
 // ---- Farbschema: gemerkte Wahl, sonst wie das System
 function setze_thema(hell) {
   document.documentElement.dataset.thema = hell ? 'hell' : 'dunkel';
-  $('thema').textContent = hell ? '☾ Dunkel' : '☀ Hell';
+  $('thema').textContent = t(hell ? '☾ Dunkel' : '☀ Hell');
 }
 setze_thema((localStorage.getItem('thema') || (matchMedia('(prefers-color-scheme: light)').matches ? 'hell' : 'dunkel')) === 'hell');
 $('thema').onclick = () => {

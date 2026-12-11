@@ -91,7 +91,7 @@ def starte(leiter, port=PORT):
                     d = json.loads(roh or b'{}')
                     self._aktion(aktion, d)
             except Exception as fehler:
-                leiter.hinweis('Fehler (%s): %s' % (aktion, fehler))
+                leiter.hinweis(leiter._('Fehler (%s): %s') % (aktion, fehler))
                 return self._antwort(500, json.dumps({'fehler': str(fehler)}).encode())
             self._antwort(200, b'{}')
 
@@ -138,7 +138,7 @@ def starte(leiter, port=PORT):
             try:
                 funktion(*argumente)
             except Exception as fehler:
-                leiter.hinweis('Fehler: %s' % fehler)
+                leiter.hinweis(leiter._('Fehler: %s') % fehler)
         threading.Thread(target=lauf, daemon=True).start()
 
     server = ThreadingHTTPServer(('127.0.0.1', port), Anfrage)

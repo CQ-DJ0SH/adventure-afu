@@ -5,6 +5,9 @@ Ein Spiel ist eine Python-Datei in diesem Ordner mit
     NAME = 'Anzeigename'
     def erzeuge(ordner) -> Spiel      # ordner: Verzeichnis fuer Spielstaende
 
+Kann ein Spiel mehrere Sprachen, nennt es sie in ``SPRACHEN = ('de', 'en')`` und
+nimmt die Sprache als zweites Argument: ``erzeuge(ordner, sprache)``.
+
 Der Spielleiter kennt nur die Klasse ``Spiel`` unten. Wer ein anderes Spiel
 anschliessen will, kopiert ``zahlenraten.py`` und fuellt die Methoden.
 """
@@ -81,6 +84,11 @@ class Spiel:
         Woertern direkt hintereinander zaehlt nur das letzte (Selbstkorrektur)."""
         return None
 
+    def schlussfloskeln(self):
+        """Woerter, die am Ende eines Funkspruchs nur Betriebsfloskel sind ('over'),
+        obwohl das Spiel sie auch als Befehl kennt."""
+        return set()
+
     def aliase(self):
         """Typische Hoerfehler der Spracherkennung -> richtiges Wort."""
         return {}
@@ -96,7 +104,7 @@ class Spiel:
         """Raeumt auf (z. B. Hintergrund-Thread beenden)."""
 
 
-def liste():
+def liste(sprache='de'):
     """Alle Spiele in diesem Ordner: {modulname: Anzeigename}."""
     spiele = {}
     for info in pkgutil.iter_modules(__path__):
@@ -106,10 +114,20 @@ def liste():
             spiele[info.name] = '%s (Fehler: %s)' % (info.name, fehler)
             continue
         if hasattr(modul, 'erzeuge'):
-            spiele[info.name] = getattr(modul, 'NAME', info.name)
+            spiele[info.name] = getattr(modul, 'NAMEN', {}).get(sprache) or getattr(modul, 'NAME', info.name)
     return spiele
 
 
-def lade(name, ordner):
+def lade(name, ordner, sprache='de'):
     modul = importlib.import_module(__name__ + '.' + name)
+    if sprache in getattr(modul, 'SPRACHEN', ()):
+        return modul.erzeuge(ordner, sprache)
     return modul.erzeuge(ordner)
+
+
+def sprachen(name):
+    """Sprachen, in denen ein Spiel spielbar ist (ohne Angabe: nur deutsch)."""
+    try:
+        return tuple(getattr(importlib.import_module(__name__ + '.' + name), 'SPRACHEN', ('de',)))
+    except Exception:
+        return ('de',)

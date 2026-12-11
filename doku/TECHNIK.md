@@ -1,5 +1,7 @@
 # Die Technik: Sprache rein, Sprache raus, dazwischen DMR
 
+🇬🇧 [English version](TECHNIK.en.md)
+
 Der Funk-Spielleiter verbindet drei Bausteine, die alle lokal auf dem Mac laufen:
 
 | Richtung | Baustein | Aufgabe |
@@ -95,7 +97,8 @@ Text – die lokale C++-Fassung von OpenAIs Whisper.
 - **Dauerläufer:** Das Programm startet `whisper-server` einmal und lässt das Modell geladen. Jeder
   Funkspruch geht als WAV per HTTP an den lokalen Server; das spart rund zwei Sekunden Ladezeit je
   Durchgang.
-- **Feste Sprache:** Deutsch ist fest eingestellt, die Temperatur steht auf 0 – Whisper soll
+- **Feste Sprache:** Die im Dashboard gewählte Sprache (Deutsch oder Englisch) geht mit jeder
+  Anfrage mit, die Temperatur steht auf 0 – Whisper soll
   mitschreiben, nicht raten oder übersetzen.
 - **Spielvokabular als Hinweis:** Mit jedem Funkspruch bekommt Whisper die Wörter des laufenden
   Spiels als Starthilfe. So wird aus einem undeutlichen „Gitta“ eher „Gitter“ und „Xyzzy“ bleibt
@@ -113,6 +116,15 @@ Der Filter in `spielleiter/sprache.py` macht daraus „nimm Lampe“:
 - Einzelne Ziffern aus Rufzeichen oder ein beiläufiges „ja“ im Gespräch lösen keinen Zug aus.
 
 Welche Wörter zählen, liefert das jeweilige Spiel – der Filter selbst weiß nichts vom Abenteuer.
+
+### Zwei Sprachen, ein Spielstand
+
+Das Spiel `adventure_de` bringt die deutsche Übersetzung und die englischen Originaltexte mit. Der
+Adapter `spielleiter/spiele/adventure.py` startet es in der gewählten Sprache. Weil der Spielstand
+nicht an der Sprache hängt, lädt das Umschalten das laufende Spiel in der anderen Sprache neu.
+Lösungsweg und Vorschläge werden auf Deutsch berechnet und über die Bedeutung der Wörter im
+Vokabular des Spiels nach außen übersetzt. Die Qwen3-Stimmen bekommen die Sprache als Vorgabe mit;
+ihre Hörproben sind deutsch, Englisch sprechen sie deshalb mit eigener Färbung.
 
 ## 3. Qwen3-TTS: die Sprachausgabe
 

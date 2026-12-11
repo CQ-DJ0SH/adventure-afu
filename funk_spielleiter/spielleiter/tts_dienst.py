@@ -1,7 +1,7 @@
 """Sprachdienst mit Qwen3-TTS (laeuft in der eigenen Umgebung .venv-tts, nicht im Spielleiter).
 
 Start:  .venv-tts/bin/python spielleiter/tts_dienst.py [port]
-POST /sprich  {"text": ..., "stimme": "erzaehler"}  ->  WAV (24 kHz, mono, int16)
+POST /sprich  {"text": ..., "stimme": "erzaehler", "sprache": "de"}  ->  WAV (24 kHz, mono, int16)
 
 Die Stimmen liegen als Referenzaufnahme in ``stimmen/<name>.wav`` mit dem gesprochenen
 Text in ``stimmen/<name>.txt`` (oder gemeinsam in ``referenztext.txt``). Eine eigene
@@ -36,14 +36,18 @@ def referenz(stimme):
         return ton, f.read().strip()
 
 
-def sprich(text, stimme):
+SPRACHE = {'de': 'German', 'en': 'English'}
+
+
+def sprich(text, stimme, sprache='de'):
     ton, ref_text = referenz(stimme)
     # Satzweise erzeugen: lange Eingaben werden sonst unsauber, und Pausen bleiben berechenbar
     saetze = [s.strip() for s in re.split(r'(?<=[.!?…:])\s+|\n+', text) if s.strip()]
     teile, rate = [], 24000
     for satz in saetze:
         with sperre:
-            ergebnis = list(modell.generate(text=satz, ref_audio=ton, ref_text=ref_text, lang_code='German'))
+            ergebnis = list(modell.generate(text=satz, ref_audio=ton, ref_text=ref_text,
+                                           lang_code=SPRACHE.get(sprache, 'German')))
         rate = ergebnis[0].sample_rate
         teile.append(np.array(mx.concatenate([e.audio for e in ergebnis]), dtype=np.float32))
         teile.append(np.zeros(int(rate * 0.25), dtype=np.float32))
@@ -74,7 +78,7 @@ class Anfrage(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             d = json.loads(self.rfile.read(int(self.headers.get('Content-Length') or 0)))
-            self._antwort(200, sprich(d['text'], d['stimme']), 'audio/wav')
+            self._antwort(200, sprich(d['text'], d['stimme'], d.get('sprache', 'de')), 'audio/wav')
         except Exception as fehler:
             self._antwort(500, str(fehler).encode(), 'text/plain; charset=utf-8')
 

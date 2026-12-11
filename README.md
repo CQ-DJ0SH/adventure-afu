@@ -1,9 +1,12 @@
 # Adventure auf Deutsch – als Funkspiel über DMR
 
+🇬🇧 [English version](README.en.md)
+
 Das klassische Höhlen-Abenteuer von Will Crowther und Don Woods (Colossal Cave, 350 Punkte),
 auf Deutsch – und als Gemeinschaftsspiel für eine DMR-Talkgroup: Die Mitspieler sprechen ihre
 Befehle ins Funkgerät, ein „Funk-Spielleiter“ versteht sie, spielt den Zug und sagt die Antwort
-des Spiels wieder auf dem Kanal an.
+des Spiels wieder auf dem Kanal an. Spiel, Ansagen, Spracherkennung und Dashboard lassen sich
+zwischen **Deutsch und Englisch** umschalten – auch mitten im Spiel.
 
 ![Dashboard des Funk-Spielleiters](doku/dashboard.png)
 
@@ -61,6 +64,9 @@ Wie Qwen3 (Ausgabe), Whisper (Eingabe) und der Vocoder (DMR) im Einzelnen arbeit
 
 ## Was das Dashboard kann
 
+- Umschalter Deutsch/Englisch oben rechts: Spieltexte, Vorschläge, Ansagen, Funkalphabet,
+  Erkennungssprache, Stimmenliste und das Dashboard selbst wechseln gemeinsam; ein laufendes Spiel
+  geht an derselben Stelle in der anderen Sprache weiter
 - BrandMeister-Anmeldung; das Hotspot-Passwort liegt nur im macOS-Schlüsselbund
 - Hauptschalter „Sender aus / scharf“ – ohne ihn geht nichts auf den Funk
 - Verlauf aller Funksprüche mit erkanntem Text, Befehl und Nachhören
@@ -113,6 +119,9 @@ Einzelheiten, der Ablauf für den Funkabend und das Anschließen eigener Spiele 
 - Im Funkbetrieb geprüft (10.12.2026, Testgruppe 4711, Gegenstelle HamTalk): Ein gesprochener
   Befehl kam über die Talkgroup an, wurde erkannt und gespielt; die Antwort ging auf den Funk und
   war auf der Gegenstelle zu hören.
+- Englisch: bisher nur am Rechner geprüft – automatische Durchläufe durch das englische Spiel
+  (350 von 350 Punkten), Umschalten im laufenden Spiel und gesprochene englische Befehle durch
+  Vocoder und Erkennung. Auf dem Funk noch nicht ausprobiert.
 - Noch offen: ein Spielabend mit mehreren Teilnehmern in der Talkgroup 2621.
 
 ## Hinweise
@@ -120,5 +129,7 @@ Einzelheiten, der Ablauf für den Funkabend und das Anschließen eigener Spiele 
 - Der AMBE+2-Vocoder ist patentbehaftet (US 8,359,197, bis Mai 2028); `blip25-vocoder` ist für
   Forschung und Interoperabilität gedacht.
 - Senden darf nur, wer eine Amateurfunkzulassung hat; die Rufzeichennennung ist eingebaut.
-- Dieses Repository ist privat. Einstellungen, Spielstände, Modelle und das Passwort sind nicht
-  enthalten.
+- Die beiden Qwen3-Stimmen sind aus deutschen Hörproben geklont. Englisch sprechen sie, aber mit
+  eigener Färbung; für eine englische Stimme eine eigene Aufnahme nach `funk_spielleiter/stimmen/`
+  legen oder eine macOS-Stimme wählen.
+- Einstellungen, Spielstände, Modelle und das Passwort sind in diesem Repository nicht enthalten.

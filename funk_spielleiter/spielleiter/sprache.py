@@ -22,31 +22,43 @@ RATE = 8000
 
 
 # --------------------------------------------------------------------------- Ausgabe
-def stimmen():
-    """Installierte deutsche Stimmen, die besten zuerst."""
+GEBIET = {'de': r'de_DE', 'en': r'en_(?:US|GB)'}       # Stimmen von macOS je Sprache
+
+
+def stimmen(sprache='de'):
+    """Installierte Stimmen der Sprache, die besten zuerst."""
     try:
         aus = subprocess.run(['say', '-v', '?'], capture_output=True, text=True, timeout=10).stdout
     except (OSError, subprocess.SubprocessError):
         return []
-    namen = [m.group(1).strip() for m in re.finditer(r'^(.+?)\s+de_DE\s', aus, re.M)]
-    return sorted(namen, key=lambda n: (0 if 'Premium' in n else 1 if 'Enhanced' in n else 2, n))
+    namen = [m.group(1).strip() for m in re.finditer(r'^(.+?)\s+%s\s' % GEBIET.get(sprache, GEBIET['de']), aus, re.M)]
+    namen = list(dict.fromkeys(namen))                  # macOS nennt manche Stimme doppelt
+    return sorted(namen, key=lambda n: (0 if 'Premium' in n else 1 if 'Enhanced' in n else 2,
+                                        0 if n.split(' (')[0] in NATUERLICH else 1 if n.split(' (')[0] not in SCHERZ else 2, n))
+
+
+# macOS liefert auf Englisch viele Scherzstimmen mit – die brauchbaren nach vorn, die Scherze ans Ende
+NATUERLICH = ('Samantha', 'Daniel', 'Karen', 'Moira', 'Tessa', 'Alex', 'Ava', 'Allison', 'Susan', 'Tom', 'Kate', 'Serena',
+              'Anna', 'Petra', 'Markus', 'Yannick', 'Viktor')
+SCHERZ = ('Albert', 'Bad News', 'Bahh', 'Bells', 'Boing', 'Bubbles', 'Cellos', 'Wobble', 'Good News', 'Jester', 'Organ',
+          'Superstar', 'Trinoids', 'Whisper', 'Zarvox', 'Junior', 'Ralph', 'Fred', 'Kathy')
 
 
 FILTER = 'highpass=f=200,lowpass=f=3400,dynaudnorm=p=0.5:m=8'
 NEURAL = 'Qwen3: '                       # Vorsilbe der Stimmen aus dem Qwen3-TTS-Dienst
 
 
-def _roh(text, stimme, tempo, dienst):
+def _roh(text, stimme, tempo, dienst, sprache='de'):
     """Text -> (int16-Array mit 8 kHz, gefiltert und ausgesteuert; ob die neurale Stimme sprach)."""
     filter_kette = FILTER
     neural = bool(stimme.startswith(NEURAL) and dienst and dienst.starte(warte=False))
     if neural:
-        ton = dienst.sprich(text, stimme[len(NEURAL):])
+        ton = dienst.sprich(text, stimme[len(NEURAL):], sprache)
         # das Modell kennt kein Tempo: gegenueber 165 Woertern/min strecken oder stauchen
         filter_kette = 'atempo=%.2f,%s' % (min(1.3, max(0.8, float(tempo) / 165)), FILTER)
     else:
         if stimme.startswith(NEURAL):
-            stimme = (stimmen() or [''])[0]               # Dienst nicht bereit: Systemstimme
+            stimme = (stimmen(sprache) or [''])[0]        # Dienst nicht bereit: Systemstimme
         with tempfile.TemporaryDirectory() as ordner:
             roh = os.path.join(ordner, 'a.wav')
             befehl = ['say', '-r', str(int(tempo)), '-o', roh, '--data-format=LEI16@22050']
@@ -62,10 +74,10 @@ def _roh(text, stimme, tempo, dienst):
     return np.frombuffer(ffmpeg.stdout, dtype=np.int16), neural
 
 
-def sprich(text, stimme='', tempo=165, dienst=None):
+def sprich(text, stimme='', tempo=165, dienst=None, sprache='de'):
     """Text -> int16-Array (8 kHz) in einem Stueck, mit Vorlauf."""
     ruhe = np.zeros(RATE // 4, dtype=np.int16)          # Vorlauf: Funkgeraete oeffnen verzoegert
-    return np.concatenate([ruhe, _roh(text, stimme, tempo, dienst)[0], ruhe[:RATE // 8]])
+    return np.concatenate([ruhe, _roh(text, stimme, tempo, dienst, sprache)[0], ruhe[:RATE // 8]])
 
 
 # ---- Stueckweise Ausgabe: Die neurale Stimme rechnet etwa 0,3 s je Sekunde Ton. Statt auf den
@@ -86,12 +98,13 @@ def stuecke(text):
     return teile
 
 
-def sprich_stueck(text, stimme='', tempo=165, dienst=None, ordner=None):
+def sprich_stueck(text, stimme='', tempo=165, dienst=None, ordner=None, sprache='de'):
     """Ein Sprechstueck als int16-Array. Schon einmal Gesprochenes kommt aus dem Zwischenspeicher
     (nur neurale Stimmen – die Systemstimme ist ohnehin sofort fertig)."""
     datei = None
     if ordner and stimme.startswith(NEURAL):
-        name = hashlib.sha1(('%s|%s|%s' % (stimme, tempo, text)).encode()).hexdigest()
+        marke = '' if sprache == 'de' else sprache + '|'       # deutsche Eintraege bleiben gueltig
+        name = hashlib.sha1(('%s%s|%s|%s' % (marke, stimme, tempo, text)).encode()).hexdigest()
         datei = os.path.join(ordner, name + '.pcm')
     with _erzeugen:
         if datei and os.path.exists(datei):
@@ -101,7 +114,7 @@ def sprich_stueck(text, stimme='', tempo=165, dienst=None, ordner=None):
                     return np.frombuffer(f.read(), dtype=np.int16)
             except OSError:
                 pass
-        pcm, neural = _roh(text, stimme, tempo, dienst)
+        pcm, neural = _roh(text, stimme, tempo, dienst, sprache)
         if not neural:                                   # ``say`` endet ohne Pause
             pcm = np.concatenate([pcm, np.zeros(RATE // 5, dtype=np.int16)])
         elif datei:
@@ -176,9 +189,10 @@ class NeuraleStimme:
         self.fehler = 'Sprachmodell lädt noch'
         return False
 
-    def sprich(self, text, stimme):
-        anfrage = urllib.request.Request('http://127.0.0.1:%d/sprich' % self.port,
-                                         data=json.dumps({'text': text, 'stimme': stimme}).encode())
+    def sprich(self, text, stimme, sprache='de'):
+        anfrage = urllib.request.Request(
+            'http://127.0.0.1:%d/sprich' % self.port,
+            data=json.dumps({'text': text, 'stimme': stimme, 'sprache': sprache}).encode())
         with urllib.request.urlopen(anfrage, timeout=300) as antwort:
             return antwort.read()
 
@@ -215,7 +229,8 @@ def wav_bytes(pcm, rate=RATE):
 # --------------------------------------------------------------------------- Eingabe
 # Was Whisper bei Rauschen oder Stille gern erfindet
 ERFUNDEN = ('untertitel', 'amara.org', 'vielen dank fürs zuschauen', 'copyright', 'swr', 'zdf',
-            'bis zum nächsten mal', '[musik]', '(musik)', '♪')
+            'bis zum nächsten mal', '[musik]', '(musik)', '♪',
+            'thank you for watching', 'thanks for watching', 'subtitles by', 'please subscribe', '[music]')
 
 
 class Erkennung:
@@ -258,7 +273,7 @@ class Erkennung:
         if self.prozess and self.prozess.poll() is None:
             self.prozess.terminate()
 
-    def erkenne(self, pcm8k, hinweis=''):
+    def erkenne(self, pcm8k, hinweis='', sprache='de'):
         """int16-Array (8 kHz) -> erkannter Text ('' bei Stille oder Fehler)."""
         if not self.starte():
             return ''
@@ -270,7 +285,7 @@ class Erkennung:
         # Whisper erwartet 16 kHz: linear verdoppeln genuegt bei Telefonbandbreite
         x = np.arange(len(pcm) * 2) / 2.0
         pcm16 = np.interp(x, np.arange(len(pcm)), pcm).astype(np.int16)
-        felder = {'temperature': '0.0', 'response_format': 'json', 'language': 'de', 'prompt': hinweis}
+        felder = {'temperature': '0.0', 'response_format': 'json', 'language': sprache, 'prompt': hinweis}
         grenze = uuid.uuid4().hex
         teile = []
         for name, wert in felder.items():
@@ -297,7 +312,9 @@ class Erkennung:
 
 # --------------------------------------------------------------------------- Befehl
 FUNKFLOSKELN = set('hier bitte kommen danke hallo guten abend also jetzt nochmal einmal dann aber oder '
-                   'eine einen einer diese dieser dieses mein dein euch alle zusammen gerne'.split())
+                   'eine einen einer diese dieser dieses mein dein euch alle zusammen gerne '
+                   'this please thanks thank hello good evening well again then that these your everybody '
+                   'station calling copy roger there here'.split())
 
 
 def befehl_aus_funkspruch(text, spiel):
@@ -313,6 +330,10 @@ def befehl_aus_funkspruch(text, spiel):
     lange = [w for w in vokabular if len(w) >= 4]
     floskeln = FUNKFLOSKELN | spiel.fuellwoerter()
     roh = re.findall(r'[0-9A-Za-zÄÖÜäöüß]+', text)
+    # Betriebsfloskel am Ende ("… take lamp, over") zaehlt nicht als Befehl – ausser sie steht allein
+    ende = spiel.schlussfloskeln() if hasattr(spiel, 'schlussfloskeln') else set()
+    while len(roh) > 1 and roh[-1].lower() in ende:
+        roh.pop()
     behalten = []                                   # (wort, art)
     for wort in roh:
         w = spiel.normalisiere(wort)

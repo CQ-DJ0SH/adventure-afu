@@ -11,7 +11,8 @@ import urllib.request
 
 import numpy as np
 
-from . import dmr_netz, dmr_rahmen, spiele, sprache, vocoder
+from . import dmr_netz, dmr_rahmen, spiele, sprache, texte, vocoder
+from .texte import RUFZEICHEN, aussprache, kennung_aus
 
 WURZEL = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DATEI = os.path.join(WURZEL, 'einstellungen.json')
@@ -26,9 +27,11 @@ STANDARD = {
     'tg': 2621,
     'frequenz_mhz': 438.250,
     'spiel': 'adventure',
+    'sprache': 'de',                 # 'de' | 'en': Spiel, Ansagen, Erkennung, Stimme und Dashboard
     'modus': 'bestaetigen',          # 'auto' | 'bestaetigen' | 'hoeren'
     'senden_erlaubt': False,
     'stimme': '',
+    'stimme_de': '', 'stimme_en': '',    # zuletzt gewaehlte Stimme je Sprache
     'tempo': 165,
     'max_sekunden': 40,              # Laenge eines Durchgangs
     'pause': 3.0,                    # Sekunden Ruhe vor jedem eigenen Durchgang
@@ -54,8 +57,12 @@ class Spielleiter:
                 self.cfg.update({k: v for k, v in gespeichert.items() if k in STANDARD})
         except (OSError, ValueError):
             pass
+        if self.cfg['sprache'] not in texte.SPRACHEN:
+            self.cfg['sprache'] = 'de'
         if 'kennung' not in gespeichert:               # noch nie eingestellt: aus dem Rufzeichen bilden
-            self.cfg['kennung'] = kennung_aus(self.cfg['rufzeichen'])
+            self.cfg['kennung'] = kennung_aus(self.cfg['rufzeichen'], self.cfg['sprache'])
+        if 'schlusswort' not in gespeichert:
+            self.cfg['schlusswort'] = texte.SCHLUSSWORT[self.cfg['sprache']]
         self.sperre = threading.RLock()
         self.zaehler = itertools.count(1)
         self.verlauf = []                         # Eintraege fuers Dashboard, neueste zuletzt
@@ -85,7 +92,7 @@ class Spielleiter:
         except (OSError, ValueError):
             pass
         self.neural = sprache.NeuraleStimme(WURZEL)
-        self._stimmen = self.neural.stimmen() + sprache.stimmen()
+        self._stimmen = self.neural.stimmen() + sprache.stimmen(self.cfg['sprache'])
         if self.cfg['stimme'].startswith(sprache.NEURAL):
             threading.Thread(target=self.neural.starte, daemon=True).start()
         if not self.cfg['stimme'] and self._stimmen:
@@ -119,19 +126,28 @@ class Spielleiter:
     def hinweis(self, text):
         self._eintrag('system', text=text)
 
+    def _(self, text):
+        """Deutscher Quelltext in der eingestellten Sprache."""
+        return texte.uebersetze(self.cfg['sprache'], text)
+
+    def _spielsprache(self, name):
+        """Sprache, in der ein Spiel laeuft: die eingestellte, sofern das Spiel sie kann."""
+        return self.cfg['sprache'] if self.cfg['sprache'] in spiele.sprachen(name) else 'de'
+
     def zustand(self):
         with self.sperre:
             return {
                 'version': self.version,
                 'cfg': self.cfg,
                 'passwort_gespeichert': self._hat_passwort,
-                'verbindung': {'zustand': self.netz.zustand, 'fehler': self.netz.fehler},
+                'verbindung': {'zustand': self.netz.zustand, 'fehler': self._(self.netz.fehler)},
                 'vocoder': self.vocoder.name,
                 'erkennung': {'bereit': bool(self.erkennung.prozess and self.erkennung.prozess.poll() is None),
-                              'verfuegbar': self.erkennung.verfuegbar, 'fehler': self.erkennung.fehler},
+                              'verfuegbar': self.erkennung.verfuegbar, 'fehler': self._(self.erkennung.fehler)},
                 'sprachmodell': {'gewaehlt': self.cfg['stimme'].startswith(sprache.NEURAL),
-                                 'bereit': self.neural.bereit, 'fehler': self.neural.fehler},
-                'spiele': spiele.liste(),
+                                 'bereit': self.neural.bereit, 'fehler': self._(self.neural.fehler)},
+                'spiele': spiele.liste(self.cfg['sprache']),
+                'sprachen': texte.SPRACHEN,
                 'spiel': {'name': self.spiel_name, 'laeuft': bool(self.spiel and not self.spiel.beendet)},
                 'vorschlaege': self._vorschlaege(),
                 'loesung': self._loesung(),
@@ -143,6 +159,7 @@ class Spielleiter:
                 'angehalten': self.angehalten,
                 'pause': self.pause,
                 'netzdiagnose': dict(getattr(self.netz, 'diagnose', {}) or {},
+                                     grund=self._((getattr(self.netz, 'diagnose', None) or {}).get('grund', '')),
                                      rufzeichen=self._rufzeichen(self.netz.diagnose['quelle'])[0]
                                      if getattr(self.netz, 'diagnose', None) and self.netz.diagnose['quelle'] else ''),
                 'verlauf': self.verlauf[-150:],
@@ -150,14 +167,19 @@ class Spielleiter:
 
     def setze(self, werte):
         with self.sperre:
-            altes_rufzeichen = self.cfg['rufzeichen']
+            altes_rufzeichen, alte_sprache = self.cfg['rufzeichen'], self.cfg['sprache']
             for k, v in werte.items():
                 if k in STANDARD:
                     self.cfg[k] = type(STANDARD[k])(v)
             self.cfg['rufzeichen'] = self.cfg['rufzeichen'].strip().upper()
             # Neues Rufzeichen: die Rufzeichennennung passend dazu neu bilden
+            if self.cfg['sprache'] not in texte.SPRACHEN:
+                self.cfg['sprache'] = alte_sprache
             if self.cfg['rufzeichen'] != altes_rufzeichen and 'kennung' not in werte:
-                self.cfg['kennung'] = kennung_aus(self.cfg['rufzeichen'])
+                self.cfg['kennung'] = kennung_aus(self.cfg['rufzeichen'], alte_sprache)
+            sprachwechsel = self.cfg['sprache'] != alte_sprache
+            if sprachwechsel:
+                self._stelle_sprache_um(alte_sprache, werte)
             with open(DATEI, 'w', encoding='utf-8') as f:
                 json.dump(self.cfg, f, indent=1, ensure_ascii=False)
         if str(werte.get('stimme', '')).startswith(sprache.NEURAL):
@@ -166,12 +188,54 @@ class Spielleiter:
             self._hat_passwort = bool(self._passwort())
         self._weckruf.set()
         self._neu()
+        if sprachwechsel:
+            self._spiel_in_neuer_sprache()
+
+    def _stelle_sprache_um(self, alt, werte):
+        """Einstellungen, die an der Sprache haengen, mitziehen (unter der Sperre, vor dem Speichern)."""
+        neu, c = self.cfg['sprache'], self.cfg
+        # Rufzeichennennung und Schlusswort nur, wenn sie noch die Vorgabe der alten Sprache sind
+        if 'kennung' not in werte and c['kennung'] == kennung_aus(c['rufzeichen'], alt):
+            c['kennung'] = kennung_aus(c['rufzeichen'], neu)
+        if 'schlusswort' not in werte and c['schlusswort'] == texte.SCHLUSSWORT[alt]:
+            c['schlusswort'] = texte.SCHLUSSWORT[neu]
+        # Stimme: je Sprache die zuletzt gewaehlte; die Qwen3-Stimmen sprechen beide Sprachen
+        c['stimme_' + alt] = c['stimme']
+        self._stimmen = self.neural.stimmen() + sprache.stimmen(neu)
+        if 'stimme' not in werte:
+            gemerkt = c.get('stimme_' + neu, '')
+            if gemerkt in self._stimmen:
+                c['stimme'] = gemerkt
+            elif c['stimme'] not in self._stimmen:
+                c['stimme'] = self._stimmen[0] if self._stimmen else ''
+
+    def _spiel_in_neuer_sprache(self):
+        """Ein laufendes Spiel an derselben Stelle in der neuen Sprache fortsetzen."""
+        self.hinweis(self._('Sprache: Deutsch.'))
+        spiel, name = self.spiel, self.spiel_name
+        if not spiel or spiel.beendet:
+            return
+        if self.cfg['sprache'] not in spiele.sprachen(name):
+            if self.cfg['sprache'] != 'de':
+                self.hinweis(self._('Dieses Spiel gibt es nur auf Deutsch.'))
+            return
+        stand = spiel.sichere()
+        if stand is None:                            # mitten in einer Rueckfrage
+            self.hinweis(self._('Die Spielsprache wechselt mit dem nächsten Spielstart.'))
+            return
+        with self.sperre:
+            spiel.stopp()
+            self.spiel = spiele.lade(name, os.path.join(WURZEL, 'spielstaende'), self._spielsprache(name))
+        text = self.spiel.lade_stand(stand)
+        self.letzte_antwort = ''
+        self._eintrag('spiel', text=text, befehl=self._('Sprache: Deutsch.'), von='')
+        self.sage(text, quelle='spiel')
 
     def _lade_stimme(self):
         if not self.neural.bereit:
-            self.hinweis('Sprachmodell wird geladen …')
+            self.hinweis(self._('Sprachmodell wird geladen …'))
             ok = self.neural.starte()
-            self.hinweis('Sprachmodell bereit.' if ok else 'Sprachmodell: ' + self.neural.fehler)
+            self.hinweis(self._('Sprachmodell bereit.') if ok else self._('Sprachmodell: ') + self._(self.neural.fehler))
 
     # -------------------------------------------------------------- Anmeldung
     def _passwort(self):
@@ -195,11 +259,11 @@ class Spielleiter:
 
     def verbinde(self):
         if not int(self.cfg['dmr_id']) or not self.cfg['rufzeichen'].strip():
-            self.hinweis('Bitte zuerst DMR-ID und Rufzeichen eintragen.')
+            self.hinweis(self._('Bitte zuerst DMR-ID und Rufzeichen eintragen.'))
             return
         passwort = self._passwort()
         if not passwort:
-            self.hinweis('Kein Hotspot-Passwort gespeichert.')
+            self.hinweis(self._('Kein Hotspot-Passwort gespeichert.'))
             return
         c = self.cfg
         self.netz.verbinde(c['server'], self.hotspot_id(), c['dmr_id'], c['rufzeichen'], passwort,
@@ -215,14 +279,14 @@ class Spielleiter:
                 self.spiel.stopp()
             name = name or self.cfg['spiel']
             os.makedirs(os.path.join(WURZEL, 'spielstaende'), exist_ok=True)
-            self.spiel = spiele.lade(name, os.path.join(WURZEL, 'spielstaende'))
+            self.spiel = spiele.lade(name, os.path.join(WURZEL, 'spielstaende'), self._spielsprache(name))
             self.spiel_name = name
             self.cfg['spiel'] = name
         text = self.spiel.start()
         self.pause = False
         self.letzte_antwort = ''
         self.ohne_befehl = 0
-        self._eintrag('spiel', text=text, befehl='(Spielstart)', von='')
+        self._eintrag('spiel', text=text, befehl=self._('(Spielstart)'), von='')
         self.sage(text, quelle='spiel')
 
     # ------------------------------------------------------------ Spielstaende
@@ -230,7 +294,7 @@ class Spielleiter:
 
     def _stand_datei(self, spiel, name):
         if not re.fullmatch(r'[\w äöüÄÖÜß.-]{1,40}', name):
-            raise ValueError('Name nur aus Buchstaben, Ziffern, Leerzeichen, Punkt und Bindestrich')
+            raise ValueError(self._('Name nur aus Buchstaben, Ziffern, Leerzeichen, Punkt und Bindestrich'))
         return os.path.join(WURZEL, 'spielstaende', '%s--%s.stand.json' % (spiel, name))
 
     def spielstaende(self):
@@ -252,7 +316,7 @@ class Spielleiter:
         stand = spiel.sichere() if spiel and not spiel.beendet else None
         if stand is None:
             if not leise:
-                self.hinweis('Speichern geht gerade nicht (kein Spiel, Spielende oder offene Rückfrage).')
+                self.hinweis(self._('Speichern geht gerade nicht (kein Spiel, Spielende oder offene Rückfrage).'))
             return False
         os.makedirs(os.path.join(WURZEL, 'spielstaende'), exist_ok=True)
         datei = self._stand_datei(self.spiel_name, name)
@@ -260,7 +324,7 @@ class Spielleiter:
             json.dump({'spiel': self.spiel_name, 'zeit': time.time(), 'stand': stand}, f)
         os.replace(datei + '.neu', datei)
         if not leise:
-            self.hinweis('Spielstand „%s“ gespeichert.' % name)
+            self.hinweis(self._('Spielstand „%s“ gespeichert.') % name)
         return True
 
     def lade_stand(self, name, ansagen=True):
@@ -270,13 +334,13 @@ class Spielleiter:
         with self.sperre:
             if self.spiel:
                 self.spiel.stopp()
-            self.spiel = spiele.lade(spielname, os.path.join(WURZEL, 'spielstaende'))
+            self.spiel = spiele.lade(spielname, os.path.join(WURZEL, 'spielstaende'), self._spielsprache(spielname))
             self.spiel_name = spielname
             self.cfg['spiel'] = spielname
         text = self.spiel.lade_stand(stand)
         self.letzte_antwort = ''
         self.ohne_befehl = 0
-        self._eintrag('spiel', text=text, befehl='(Spielstand „%s“ geladen)' % name, von='')
+        self._eintrag('spiel', text=text, befehl=self._('(Spielstand „%s“ geladen)') % name, von='')
         if ansagen:
             self.sage(text, quelle='spiel')
 
@@ -306,15 +370,15 @@ class Spielleiter:
         if not liste:
             return ''
         if len(liste) == 1:
-            return 'Vorschlag: %s.' % liste[0]
-        return 'Vorschläge: %s oder %s.' % (', '.join(liste[:-1]), liste[-1])
+            return self._('Vorschlag: %s.') % liste[0]
+        return self._('Vorschläge: %s oder %s.') % (', '.join(liste[:-1]), liste[-1])
 
     def sage_vorschlaege(self):
         text = self._vorschlagstext()
         if text:
             self.sage(text, quelle='spiel')
         else:
-            self.hinweis('Das Spiel bietet gerade keine Vorschläge.')
+            self.hinweis(self._('Das Spiel bietet gerade keine Vorschläge.'))
 
     def setze_pause(self, an):
         """Spielpause: Gehoertes wird weiter angezeigt, aber nicht als Spielzug gewertet."""
@@ -324,11 +388,11 @@ class Spielleiter:
         self.pause = an
         self.ohne_befehl = 0
         if an:
-            self.hinweis('Spielpause.')
-            self.sage('Spielpause. Bis es weitergeht, werden Funksprüche nicht als Spielzüge gewertet.')
+            self.hinweis(self._('Spielpause.'))
+            self.sage(self._('Spielpause. Bis es weitergeht, werden Funksprüche nicht als Spielzüge gewertet.'))
         else:
-            self.hinweis('Spielpause beendet.')
-            self.sage(('Die Spielpause ist vorbei, es geht weiter.\n' + self.letzte_antwort).strip())
+            self.hinweis(self._('Spielpause beendet.'))
+            self.sage((self._('Die Spielpause ist vorbei, es geht weiter.\n') + self.letzte_antwort).strip())
         self._neu()
 
     def beende_spiel(self):
@@ -338,18 +402,18 @@ class Spielleiter:
             self.spiel = None
             self.spiel_name = ''
             self.pause = False
-        self.hinweis('Spiel beendet.')
+        self.hinweis(self._('Spiel beendet.'))
 
     def spiele_befehl(self, befehl, von=''):
         spiel = self.spiel
         if not spiel or spiel.beendet:
-            self.hinweis('Kein laufendes Spiel – Befehl „%s“ verworfen.' % befehl)
+            self.hinweis(self._('Kein laufendes Spiel – Befehl „%s“ verworfen.') % befehl)
             return
         antwort = spiel.eingabe(befehl, von)
         self._eintrag('spiel', text=antwort, befehl=befehl, von=von)
         vorweg = ''
         if self.cfg['befehl_ansagen']:
-            vorweg = '%s: %s.\n' % (buchstabiere(von), befehl) if von else '%s.\n' % befehl
+            vorweg = '%s: %s.\n' % (von, befehl) if von else '%s.\n' % befehl
         # Vorschlaege anhaengen: immer, oder wenn dieselbe Antwort zum zweiten Mal kommt
         hakt = antwort.strip() == self.letzte_antwort
         self.letzte_antwort = antwort.strip()
@@ -365,9 +429,9 @@ class Spielleiter:
         try:
             self.speichere_stand(self.AUTOMATISCH, leise=True)     # nach jedem Zug
         except (OSError, ValueError) as fehler:
-            self.hinweis('Automatische Sicherung fehlgeschlagen: %s' % fehler)
+            self.hinweis(self._('Automatische Sicherung fehlgeschlagen: %s') % fehler)
         if spiel.beendet:
-            self.hinweis('Das Spiel ist zu Ende.')
+            self.hinweis(self._('Das Spiel ist zu Ende.'))
 
     # ----------------------------------------------------------------- Senden
     def sage(self, text, quelle='ansage'):
@@ -419,7 +483,7 @@ class Spielleiter:
             try:
                 self._sende(auftrag)
             except Exception as fehler:
-                self.hinweis('Sendefehler: %s' % fehler)
+                self.hinweis(self._('Sendefehler: %s') % fehler)
             self.sendet = None
             self.letzte_aktivitaet = time.monotonic()
             self._weckruf.set()
@@ -434,7 +498,8 @@ class Spielleiter:
             self.letzte_kennung = time.monotonic()
         # Satzweise erzeugen und sofort ausgeben: Die Stimme rechnet schneller, als sie spricht,
         # also laeuft der erste Satz schon, waehrend die naechsten entstehen.
-        teile = sprache.stuecke(aussprache(text))
+        code = self.cfg['sprache']
+        teile = sprache.stuecke(aussprache(text, code))
         stimme, tempo = self.cfg['stimme'], self.cfg['tempo']
         eintrag = self._eintrag('tx', text=text, clips=[], dauer=0.0,
                                 status='sendet' if funk else 'lokal', quelle=auftrag['quelle'])
@@ -445,7 +510,7 @@ class Spielleiter:
                 for nr, teil in enumerate(teile):
                     if halt.is_set():
                         return
-                    pcm = sprache.sprich_stueck(teil, stimme, tempo, self.neural, SPEICHER)
+                    pcm = sprache.sprich_stueck(teil, stimme, tempo, self.neural, SPEICHER, code)
                     if nr == 0:                          # Vorlauf: Funkgeraete oeffnen verzoegert
                         pcm = np.concatenate([np.zeros(sprache.RATE // 4, dtype=np.int16), pcm])
                     rahmen = self.vocoder.kodiere(pcm)
@@ -461,7 +526,7 @@ class Spielleiter:
             finally:
                 schlange.put(None)
             if funk:
-                self._waerme_vor(halt, stimme, tempo)
+                self._waerme_vor(halt, stimme, tempo, code)
 
         if not funk:
             erzeuge()
@@ -498,15 +563,15 @@ class Spielleiter:
         if fehler:
             raise fehler[0]
 
-    def _waerme_vor(self, halt, stimme, tempo):
+    def _waerme_vor(self, halt, stimme, tempo, code):
         """Waehrend ein Durchgang laeuft, den naechsten schon in den Zwischenspeicher sprechen."""
         with self.sperre:
             text = self.sendeliste[0]['text'] if self.sendeliste else ''
         try:
-            for teil in sprache.stuecke(aussprache(text)):
+            for teil in sprache.stuecke(aussprache(text, code)):
                 if halt.is_set():
                     return
-                sprache.sprich_stueck(teil, stimme, tempo, self.neural, SPEICHER)
+                sprache.sprich_stueck(teil, stimme, tempo, self.neural, SPEICHER, code)
         except Exception:
             pass                                         # nur Vorarbeit – Fehler zeigen sich beim Senden
 
@@ -522,20 +587,21 @@ class Spielleiter:
         except Exception:
             return
         if tg in gruppen:
-            self.hinweis('Talkgroup %d ist für den Hotspot fest eingetragen – Empfang ist möglich.' % tg)
+            self.hinweis(self._('Talkgroup %d ist für den Hotspot fest eingetragen – Empfang ist möglich.') % tg)
         else:
-            self.hinweis('Achtung: Talkgroup %d ist für den Hotspot %d bei BrandMeister nicht eingetragen. '
-                         'Bis dahin kommt aus der Gruppe nichts an. Im BrandMeister-Dashboard unter '
-                         '„Meine Hotspots“ → %d → „Static Talkgroups“ die %d hinzufügen.' % (tg, hotspot, hotspot, tg))
+            self.hinweis(self._('Achtung: Talkgroup %d ist für den Hotspot %d bei BrandMeister nicht eingetragen. '
+                                 'Bis dahin kommt aus der Gruppe nichts an. Im BrandMeister-Dashboard unter '
+                                 '„Meine Hotspots“ → %d → „Static Talkgroups“ die %d hinzufügen.')
+                         % (tg, hotspot, hotspot, tg))
 
     def _vom_netz(self, art, **d):
         if art == 'hinweis':
-            self.hinweis(d['text'])
+            self.hinweis(self._(d['text']))
         elif art == 'verbindung':
             if d['fehler']:
-                self.hinweis('Verbindung: ' + d['fehler'])
+                self.hinweis(self._('Verbindung: ') + self._(d['fehler']))
             elif d['zustand'] == 'verbunden':
-                self.hinweis('Am Master angemeldet als %s.' % self.hotspot_id())
+                self.hinweis(self._('Am Master angemeldet als %s.') % self.hotspot_id())
                 threading.Thread(target=self._pruefe_abo, daemon=True).start()
         elif art == 'rx_beginn':
             self.rx_aktiv = {'dmr_id': d['quelle'], 'rufzeichen': self._rufzeichen(d['quelle'])[0],
@@ -582,7 +648,7 @@ class Spielleiter:
             try:
                 self._werte_aus(quelle, pcm)
             except Exception as fehler:
-                self.hinweis('Fehler bei der Auswertung: %s' % fehler)
+                self.hinweis(self._('Fehler bei der Auswertung: %s') % fehler)
             finally:
                 self._rx_schlange.task_done()
 
@@ -600,7 +666,7 @@ class Spielleiter:
         eintrag['clip'] = clip
         self._neu()
         spiel = self.spiel
-        text = self.erkennung.erkenne(pcm, spiel.erkennungshinweis() if spiel else '')
+        text = self.erkennung.erkenne(pcm, spiel.erkennungshinweis() if spiel else '', self.cfg['sprache'])
         eintrag['text'] = text
         if not self.erkennung.prozess:
             eintrag['status'] = 'keine_erkennung'
@@ -643,7 +709,7 @@ class Spielleiter:
     def sprechprobe(self, text):
         """Text mit einer zweiten Stimme sprechen und wie einen Funkspruch auswerten."""
         andere = [s for s in self._stimmen if s != self.cfg['stimme'] and not s.startswith(sprache.NEURAL)]
-        pcm = sprache.sprich(text, andere[0] if andere else '', 180)
+        pcm = sprache.sprich(text, andere[0] if andere else '', 180, sprache=self.cfg['sprache'])
         self.lokaler_funkspruch(pcm, 'PROBE')
 
     def stopp(self):
@@ -652,29 +718,3 @@ class Spielleiter:
         self.neural.stopp()
         if self.spiel:
             self.spiel.stopp()
-
-
-BUCHSTABIERTAFEL = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/', (
-    'Alfa Bravo Charlie Delta Echo Foxtrott Golf Hotel India Juliett Kilo Lima Mike November Oscar '
-    'Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-Ray Yankee Zulu '
-    'Null Eins Zwei Drei Vier Fünf Sechs Sieben Acht Neun Strich').split()))
-
-
-def kennung_aus(rufzeichen):
-    """'DJ0SH' -> 'Hier ist Delta Juliett Null Sierra Hotel mit dem Funk-Abenteuer.'"""
-    woerter = [BUCHSTABIERTAFEL[z] for z in rufzeichen.upper() if z in BUCHSTABIERTAFEL]
-    return 'Hier ist %s mit dem Funk-Abenteuer.' % ' '.join(woerter) if woerter else ''
-
-
-def buchstabiere(rufzeichen):
-    """Bleibt fuer die Anzeige, wie es ist – gesprochen wird es ueber aussprache()."""
-    return rufzeichen
-
-
-RUFZEICHEN = re.compile(r'(?<![A-Za-z0-9ÄÖÜäöüß])([A-Z]{1,2}[0-9][A-Z]{1,4}|[0-9][A-Z][0-9][A-Z]{1,4})(/[A-Z0-9]{1,2})?(?![A-Za-z0-9ÄÖÜäöüß])')
-
-
-def aussprache(text):
-    """Rufzeichen im Text durch das Funkalphabet ersetzen: 'DJ0SH, 50 ist zu klein' ->
-    'Delta Juliett Null Sierra Hotel, 50 ist zu klein'. Sonst liest die Stimme sie als Wort."""
-    return RUFZEICHEN.sub(lambda m: ' '.join(BUCHSTABIERTAFEL[z] for z in m.group(0)), text)

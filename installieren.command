@@ -3,6 +3,9 @@
 # Doppelklick im Finder oder im Terminal:  zsh installieren.command
 # Schalter:  --mit-stimmen / --ohne-stimmen  (sonst wird gefragt)
 #            --ohne-modell                   (Erkennungsmodell nicht laden)
+#            --de / --en                     (Sprache des Installers; sonst wie der Mac)
+# English: run  zsh installieren.command --en  (--mit-stimmen = with natural voices,
+#          --ohne-stimmen = without, --ohne-modell = skip the recognition model)
 
 set -e
 cd "$(dirname "$0")"
@@ -15,7 +18,12 @@ MODELL_BYTES=1624555275
 fett()   { print -P "%B$1%b"; }
 ok()     { print -P "  %F{green}✓%f $1"; }
 hinweis(){ print -P "  %F{yellow}!%f $1"; }
-fehler() { print -P "%F{red}Fehler:%f $1"; exit 1; }
+fehler() { print -P "%F{red}$(t Fehler Error):%f $1"; exit 1; }
+
+# Sprache des Installers: Deutsch, wenn der Mac auf Deutsch steht, sonst Englisch (--de / --en erzwingt)
+SPRACHE=en
+[[ "$(defaults read -g AppleLanguages 2>/dev/null | sed -n 2p)" == *de* || "$LANG" == de* ]] && SPRACHE=de
+t() { if [[ "$SPRACHE" == "en" ]]; then print -r -- "$2"; else print -r -- "$1"; fi }
 
 STIMMEN=frage
 MODELL_LADEN=ja
@@ -24,37 +32,39 @@ for a in "$@"; do
     --mit-stimmen)  STIMMEN=ja ;;
     --ohne-stimmen) STIMMEN=nein ;;
     --ohne-modell)  MODELL_LADEN=nein ;;
-    *) fehler "Unbekannter Schalter: $a" ;;
+    --de) SPRACHE=de ;;
+    --en) SPRACHE=en ;;
+    *) fehler "$(t "Unbekannter Schalter: $a" "Unknown option: $a")" ;;
   esac
 done
 
-fett "Funk-Spielleiter – Installation"
+fett "$(t "Funk-Spielleiter – Installation" "Radio game master – installation")"
 echo
 
 # ------------------------------------------------------------------ Voraussetzungen
-fett "1. Voraussetzungen"
-[[ "$(uname -s)" == "Darwin" ]] || fehler "Dieser Installer ist für macOS gedacht."
-[[ -d "$ZIEL/spielleiter" && -d "$WURZEL/adventure_de" ]] || fehler "Ordner unvollständig – bitte das ganze Archiv entpacken."
+fett "$(t "1. Voraussetzungen" "1. Requirements")"
+[[ "$(uname -s)" == "Darwin" ]] || fehler "$(t "Dieser Installer ist für macOS gedacht." "This installer is meant for macOS.")"
+[[ -d "$ZIEL/spielleiter" && -d "$WURZEL/adventure_de" ]] || fehler "$(t "Ordner unvollständig – bitte das ganze Archiv entpacken." "Folder incomplete – please unpack the whole archive.")"
 if [[ "$(uname -m)" != "arm64" ]]; then
-  hinweis "Kein Apple-Chip: Die natürlichen Stimmen (Qwen3) laufen hier nicht; es bleibt die macOS-Stimme."
+  hinweis "$(t "Kein Apple-Chip: Die natürlichen Stimmen (Qwen3) laufen hier nicht; es bleibt die macOS-Stimme." "No Apple chip: the natural voices (Qwen3) do not run here; the macOS voice remains.")"
   STIMMEN=nein
 fi
 if ! command -v brew >/dev/null; then
   echo
-  echo "  Homebrew fehlt. Bitte zuerst installieren (siehe https://brew.sh) und"
-  echo "  diesen Installer danach noch einmal starten."
+  t "  Homebrew fehlt. Bitte zuerst installieren (siehe https://brew.sh) und" "  Homebrew is missing. Please install it first (see https://brew.sh) and"
+  t "  diesen Installer danach noch einmal starten." "  then start this installer again."
   exit 1
 fi
-ok "Homebrew gefunden"
+ok "$(t "Homebrew gefunden" "Homebrew found")"
 
 brauche() {   # brauche <Programm> <Homebrew-Paket>
   if command -v "$1" >/dev/null; then
-    ok "$1 vorhanden"
+    ok "$(t "$1 vorhanden" "$1 present")"
   else
-    echo "  Installiere $2 …"
+    t "  Installiere $2 …" "  Installing $2 …"
     brew install "$2"
-    command -v "$1" >/dev/null || fehler "$2 ließ sich nicht installieren."
-    ok "$2 installiert"
+    command -v "$1" >/dev/null || fehler "$(t "$2 ließ sich nicht installieren." "$2 could not be installed.")"
+    ok "$(t "$2 installiert" "$2 installed")"
   fi
 }
 brauche python3.13 python@3.13
@@ -63,43 +73,43 @@ brauche whisper-server whisper-cpp
 echo
 
 # ------------------------------------------------------------------ Python-Umgebung
-fett "2. Python-Umgebung"
+fett "$(t "2. Python-Umgebung" "2. Python environment")"
 if [[ ! -x "$ZIEL/.venv/bin/python" ]]; then
   python3.13 -m venv "$ZIEL/.venv"
 fi
 "$ZIEL/.venv/bin/pip" install --quiet --upgrade pip
 "$ZIEL/.venv/bin/pip" install --quiet -r "$ZIEL/requirements.txt"
 "$ZIEL/.venv/bin/python" -c "import numpy, dmr_utils3, blip25_vocoder, bitarray, bitstring" \
-  || fehler "Die Python-Pakete ließen sich nicht laden."
-ok "Pakete installiert (Vocoder, DMR, numpy)"
+  || fehler "$(t "Die Python-Pakete ließen sich nicht laden." "The Python packages could not be loaded.")"
+ok "$(t "Pakete installiert (Vocoder, DMR, numpy)" "Packages installed (vocoder, DMR, numpy)")"
 echo
 
 # ------------------------------------------------------------------ Erkennungsmodell
-fett "3. Erkennungsmodell (Whisper large-v3-turbo, 1,5 GB)"
+fett "$(t "3. Erkennungsmodell (Whisper large-v3-turbo, 1,5 GB)" "3. Recognition model (Whisper large-v3-turbo, 1.5 GB)")"
 groesse() { stat -f %z "$1" 2>/dev/null || echo 0; }
 if [[ "$(groesse "$MODELL")" == "$MODELL_BYTES" ]]; then
-  ok "Modell ist schon da"
+  ok "$(t "Modell ist schon da" "Model is already there")"
 elif [[ "$MODELL_LADEN" == "nein" ]]; then
-  hinweis "Übersprungen. Ohne Modell gibt es keine Spracheingabe."
+  hinweis "$(t "Übersprungen. Ohne Modell gibt es keine Spracheingabe." "Skipped. Without the model there is no speech input.")"
 else
   mkdir -p "$ZIEL/modelle"
-  echo "  Lade herunter – das dauert je nach Leitung einige Minuten …"
+  t "  Lade herunter – das dauert je nach Leitung einige Minuten …" "  Downloading – depending on your line this takes a few minutes …"
   curl -L --fail --continue-at - --progress-bar -o "$MODELL.teil" "$MODELL_URL" \
-    || fehler "Download abgebrochen. Einfach noch einmal starten – es wird fortgesetzt."
-  [[ "$(groesse "$MODELL.teil")" == "$MODELL_BYTES" ]] || fehler "Modell unvollständig geladen. Bitte noch einmal starten."
+    || fehler "$(t "Download abgebrochen. Einfach noch einmal starten – es wird fortgesetzt." "Download interrupted. Just start again – it will be resumed.")"
+  [[ "$(groesse "$MODELL.teil")" == "$MODELL_BYTES" ]] || fehler "$(t "Modell unvollständig geladen. Bitte noch einmal starten." "Model downloaded incompletely. Please start again.")"
   mv "$MODELL.teil" "$MODELL"
-  ok "Modell geladen"
+  ok "$(t "Modell geladen" "Model downloaded")"
 fi
 echo
 
 # ------------------------------------------------------------------ Stimmen
-fett "4. Natürliche Stimmen (Qwen3-TTS, optional)"
+fett "$(t "4. Natürliche Stimmen (Qwen3-TTS, optional)" "4. Natural voices (Qwen3-TTS, optional)")"
 if [[ "$STIMMEN" == "frage" ]]; then
-  echo "  Die natürlichen Stimmen brauchen etwa 0,7 GB für Programme und laden beim"
-  echo "  ersten Gebrauch noch ein Sprachmodell von einigen GB. Ohne sie spricht die"
-  echo "  eingebaute macOS-Stimme."
+  t "  Die natürlichen Stimmen brauchen etwa 0,7 GB für Programme und laden beim" "  The natural voices need about 0.7 GB for programs and download a speech"
+  t "  ersten Gebrauch noch ein Sprachmodell von einigen GB. Ohne sie spricht die" "  model of several GB on first use. Without them the built-in macOS voice"
+  t "  eingebaute macOS-Stimme." "  speaks."
   if [[ -t 0 ]]; then
-    read "antwort?  Natürliche Stimmen installieren? [j/N] "
+    read "antwort?$(t "  Natürliche Stimmen installieren? [j/N] " "  Install the natural voices? [y/N] ")"
     [[ "$antwort" == [jJyY]* ]] && STIMMEN=ja || STIMMEN=nein
   else
     STIMMEN=nein
@@ -111,15 +121,15 @@ if [[ "$STIMMEN" == "ja" ]]; then
   fi
   "$ZIEL/.venv-tts/bin/pip" install --quiet --upgrade pip
   "$ZIEL/.venv-tts/bin/pip" install --quiet -r "$ZIEL/requirements-tts.txt"
-  "$ZIEL/.venv-tts/bin/python" -c "import mlx_audio" || fehler "mlx-audio ließ sich nicht laden."
-  ok "Stimmen installiert (das Sprachmodell lädt beim ersten Gebrauch)"
+  "$ZIEL/.venv-tts/bin/python" -c "import mlx_audio" || fehler "$(t "mlx-audio ließ sich nicht laden." "mlx-audio could not be loaded.")"
+  ok "$(t "Stimmen installiert (das Sprachmodell lädt beim ersten Gebrauch)" "Voices installed (the speech model downloads on first use)")"
 else
-  hinweis "Übersprungen – es spricht die macOS-Stimme. Später nachholen: zsh installieren.command --mit-stimmen"
+  hinweis "$(t "Übersprungen – es spricht die macOS-Stimme. Später nachholen: zsh installieren.command --mit-stimmen" "Skipped – the macOS voice speaks. To add them later: zsh installieren.command --mit-stimmen")"
 fi
 echo
 
 # ------------------------------------------------------------------ Schlusspruefung
-fett "5. Prüfung"
+fett "$(t "5. Prüfung" "5. Check")"
 chmod +x "$ZIEL/start.command"
 ( cd "$ZIEL" && .venv/bin/python - <<'PRUEFUNG'
 import numpy as np
@@ -131,16 +141,23 @@ assert len(rahmen) >= 45 and all(len(r) == 7 for r in rahmen), 'Vocoder'
 assert len(vocoder.dekodiere_alle(v, rahmen)) >= 7000, 'Vocoder zurück'
 bursts = list(dmr_rahmen.Durchgang(2620001, 4711).bursts(iter(rahmen)))
 assert bursts and all(len(daten) == 33 for _typ, _nr, daten in bursts), 'DMR-Rahmen'
-spiel = spiele.lade('adventure', '/tmp')
-assert 'Adventure' in spiel.start(), 'Spiel'
-spiel.stopp()
+for code in ('de', 'en'):
+    spiel = spiele.lade('adventure', '/tmp', code)
+    assert 'Adventure' in spiel.start(), 'Spiel ' + code
+    spiel.stopp()
 PRUEFUNG
-) || fehler "Die Schlussprüfung ist fehlgeschlagen."
-ok "Vocoder, DMR-Rahmen und Spiel laufen"
+) || fehler "$(t "Die Schlussprüfung ist fehlgeschlagen." "The final check failed.")"
+ok "$(t "Vocoder, DMR-Rahmen und Spiel laufen" "Vocoder, DMR frames and game work")"
 echo
 
-fett "Fertig."
-echo "  Starten:  Doppelklick auf funk_spielleiter/start.command"
-echo "  Danach im Dashboard DMR-ID, Rufzeichen und Hotspot-Passwort eintragen."
-echo "  Für den Empfang muss die Talkgroup bei BrandMeister als statische Talkgroup"
-echo "  des Hotspots eingetragen sein (siehe funk_spielleiter/LIESMICH.md)."
+# Englischer Installer: das Programm startet gleich auf Englisch (nur wenn noch nichts eingestellt ist)
+if [[ "$SPRACHE" == "en" && ! -e "$ZIEL/einstellungen.json" ]]; then
+  print '{"sprache": "en"}' > "$ZIEL/einstellungen.json"
+fi
+
+fett "$(t "Fertig." "Done.")"
+t "  Starten:  Doppelklick auf funk_spielleiter/start.command" "  Start:  double-click funk_spielleiter/start.command"
+t "  Danach im Dashboard DMR-ID, Rufzeichen und Hotspot-Passwort eintragen." "  Then enter DMR ID, callsign and hotspot password in the dashboard."
+t "  Für den Empfang muss die Talkgroup bei BrandMeister als statische Talkgroup" "  For reception the talkgroup must be registered at BrandMeister as a static"
+t "  des Hotspots eingetragen sein (siehe funk_spielleiter/LIESMICH.md)." "  talkgroup of the hotspot (see funk_spielleiter/README.en.md)."
+t "  Sprache umschalten: Auswahl „Deutsch / English“ oben rechts im Dashboard." "  The language (Deutsch / English) can be switched at the top right of the dashboard."
