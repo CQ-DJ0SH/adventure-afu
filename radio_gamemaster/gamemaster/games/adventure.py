@@ -285,7 +285,7 @@ class Adventure(Spiel):
         if self._g is None or not self._wartet.is_set():
             return ''
         if self._loeser is None:
-            from .adventure_loesung import Loeser
+            from .adventure_solver import Loeser
             self._loeser = Loeser(self)
         if self._loesung_merker[0] == self._zugnummer:      # das Dashboard fragt oft
             return self._loesung_merker[1]

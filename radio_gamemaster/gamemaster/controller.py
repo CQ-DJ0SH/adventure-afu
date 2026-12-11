@@ -11,13 +11,15 @@ import urllib.request
 
 import numpy as np
 
-from . import dmr_netz, dmr_rahmen, spiele, sprache, texte, vocoder
-from .texte import RUFZEICHEN, aussprache, kennung_aus
+from . import dmr_frames as dmr_rahmen, dmr_network as dmr_netz, games as spiele, i18n as texte, speech as sprache, vocoder
+from .i18n import RUFZEICHEN, aussprache, kennung_aus
 
 WURZEL = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-DATEI = os.path.join(WURZEL, 'einstellungen.json')
-SPEICHER = os.path.join(WURZEL, 'zwischenspeicher')      # schon einmal gesprochene Saetze
-SCHLUESSELBUND = 'funk-spielleiter'
+DATEI = os.path.join(WURZEL, 'settings.json')
+SPEICHER = os.path.join(WURZEL, 'cache')      # schon einmal gesprochene Saetze
+SCHLUESSELBUND = 'funk-spielleiter'          # bleibt: unter diesem Namen liegt das Passwort im Schluesselbund
+ALTE_NAMEN = {'Qwen3: erzaehler': 'Qwen3: narrator', 'Qwen3: erzaehlerin': 'Qwen3: narrator_female',
+              'zahlenraten': 'number_guessing'}
 
 STANDARD = {
     'dmr_id': 0,                     # eigene DMR-ID, im Dashboard eintragen
@@ -27,7 +29,7 @@ STANDARD = {
     'tg': 2621,
     'frequenz_mhz': 438.250,
     'spiel': 'adventure',
-    'sprache': 'de',                 # 'de' | 'en': Spiel, Ansagen, Erkennung, Stimme und Dashboard
+    'sprache': 'en',                 # 'en' | 'de': Spiel, Ansagen, Erkennung, Stimme und Dashboard
     'modus': 'bestaetigen',          # 'auto' | 'bestaetigen' | 'hoeren'
     'senden_erlaubt': False,
     'stimme': '',
@@ -57,8 +59,12 @@ class Spielleiter:
                 self.cfg.update({k: v for k, v in gespeichert.items() if k in STANDARD})
         except (OSError, ValueError):
             pass
+        for feld in ('stimme', 'stimme_de', 'stimme_en', 'spiel'):     # Namen aus frueheren Fassungen
+            self.cfg[feld] = ALTE_NAMEN.get(self.cfg.get(feld), self.cfg.get(feld, ''))
+        if gespeichert and 'sprache' not in gespeichert:
+            self.cfg['sprache'] = 'de'             # Einstellungen aus der Zeit vor der Sprachwahl
         if self.cfg['sprache'] not in texte.SPRACHEN:
-            self.cfg['sprache'] = 'de'
+            self.cfg['sprache'] = STANDARD['sprache']
         if 'kennung' not in gespeichert:               # noch nie eingestellt: aus dem Rufzeichen bilden
             self.cfg['kennung'] = kennung_aus(self.cfg['rufzeichen'], self.cfg['sprache'])
         if 'schlusswort' not in gespeichert:
@@ -72,7 +78,7 @@ class Spielleiter:
         self.vocoder = vocoder.SoftwareVocoder()
         self._stille = self.vocoder.kodiere(np.zeros(1600, dtype=np.int16))[5]   # ein Rahmen Stille
         self.netz = dmr_netz.DmrNetz(self.vocoder, self._vom_netz)
-        self.erkennung = sprache.Erkennung(os.path.join(WURZEL, 'modelle', 'ggml-large-v3-turbo.bin'))
+        self.erkennung = sprache.Erkennung(os.path.join(WURZEL, 'models', 'ggml-large-v3-turbo.bin'))
         self.spiel = None
         self.spiel_name = ''
         self.letzte_antwort = ''
@@ -85,7 +91,7 @@ class Spielleiter:
         self.angehalten = False
         self.pause = False                      # Spielpause: Funksprueche zaehlen nicht als Zuege
         self.namen = {}
-        self._namen_datei = os.path.join(WURZEL, 'rufzeichen.json')
+        self._namen_datei = os.path.join(WURZEL, 'callsigns.json')
         try:
             with open(self._namen_datei, encoding='utf-8') as f:
                 self.namen = json.load(f)
@@ -225,7 +231,7 @@ class Spielleiter:
             return
         with self.sperre:
             spiel.stopp()
-            self.spiel = spiele.lade(name, os.path.join(WURZEL, 'spielstaende'), self._spielsprache(name))
+            self.spiel = spiele.lade(name, os.path.join(WURZEL, 'saves'), self._spielsprache(name))
         text = self.spiel.lade_stand(stand)
         self.letzte_antwort = ''
         self._eintrag('spiel', text=text, befehl=self._('Sprache: Deutsch.'), von='')
@@ -278,8 +284,8 @@ class Spielleiter:
             if self.spiel:
                 self.spiel.stopp()
             name = name or self.cfg['spiel']
-            os.makedirs(os.path.join(WURZEL, 'spielstaende'), exist_ok=True)
-            self.spiel = spiele.lade(name, os.path.join(WURZEL, 'spielstaende'), self._spielsprache(name))
+            os.makedirs(os.path.join(WURZEL, 'saves'), exist_ok=True)
+            self.spiel = spiele.lade(name, os.path.join(WURZEL, 'saves'), self._spielsprache(name))
             self.spiel_name = name
             self.cfg['spiel'] = name
         text = self.spiel.start()
@@ -295,17 +301,17 @@ class Spielleiter:
     def _stand_datei(self, spiel, name):
         if not re.fullmatch(r'[\w äöüÄÖÜß.-]{1,40}', name):
             raise ValueError(self._('Name nur aus Buchstaben, Ziffern, Leerzeichen, Punkt und Bindestrich'))
-        return os.path.join(WURZEL, 'spielstaende', '%s--%s.stand.json' % (spiel, name))
+        return os.path.join(WURZEL, 'saves', '%s--%s.save.json' % (spiel, name))
 
     def spielstaende(self):
         """Gesicherte Staende des gewaehlten Spiels, neueste zuerst."""
-        ordner = os.path.join(WURZEL, 'spielstaende')
+        ordner = os.path.join(WURZEL, 'saves')
         vorsilbe = (self.spiel_name or self.cfg['spiel']) + '--'
         liste = []
         try:
             for datei in os.listdir(ordner):
-                if datei.startswith(vorsilbe) and datei.endswith('.stand.json'):
-                    liste.append({'name': datei[len(vorsilbe):-len('.stand.json')],
+                if datei.startswith(vorsilbe) and datei.endswith('.save.json'):
+                    liste.append({'name': datei[len(vorsilbe):-len('.save.json')],
                                   'zeit': os.path.getmtime(os.path.join(ordner, datei))})
         except OSError:
             pass
@@ -318,7 +324,7 @@ class Spielleiter:
             if not leise:
                 self.hinweis(self._('Speichern geht gerade nicht (kein Spiel, Spielende oder offene Rückfrage).'))
             return False
-        os.makedirs(os.path.join(WURZEL, 'spielstaende'), exist_ok=True)
+        os.makedirs(os.path.join(WURZEL, 'saves'), exist_ok=True)
         datei = self._stand_datei(self.spiel_name, name)
         with open(datei + '.neu', 'w', encoding='utf-8') as f:
             json.dump({'spiel': self.spiel_name, 'zeit': time.time(), 'stand': stand}, f)
@@ -334,7 +340,7 @@ class Spielleiter:
         with self.sperre:
             if self.spiel:
                 self.spiel.stopp()
-            self.spiel = spiele.lade(spielname, os.path.join(WURZEL, 'spielstaende'), self._spielsprache(spielname))
+            self.spiel = spiele.lade(spielname, os.path.join(WURZEL, 'saves'), self._spielsprache(spielname))
             self.spiel_name = spielname
             self.cfg['spiel'] = spielname
         text = self.spiel.lade_stand(stand)

@@ -1,6 +1,6 @@
 # Die Technik: Sprache rein, Sprache raus, dazwischen DMR
 
-🇬🇧 [English version](TECHNIK.en.md)
+🇬🇧 [English version](TECHNOLOGY.md)
 
 Der Funk-Spielleiter verbindet drei Bausteine, die alle lokal auf dem Mac laufen:
 
@@ -18,14 +18,14 @@ flowchart LR
         M[BrandMeister-Master]
     end
     subgraph Mac
-        N[DMR-Netz<br>dmr_netz.py] -->|AMBE+2-Rahmen| VD[Vocoder<br>dekodieren]
+        N[DMR-Netz<br>dmr_network.py] -->|AMBE+2-Rahmen| VD[Vocoder<br>dekodieren]
         VD -->|Ton 8 kHz| W[Whisper]
         W -->|Text| F[Befehlsfilter]
         F -->|„nimm Lampe“| S[Spiel]
         S -->|Antworttext| Q[Qwen3-TTS]
         Q -->|Ton 24 kHz| A[Aufbereitung<br>ffmpeg → 8 kHz]
         A --> VE[Vocoder<br>kodieren]
-        VE -->|AMBE+2-Rahmen| R[DMR-Rahmen<br>dmr_rahmen.py]
+        VE -->|AMBE+2-Rahmen| R[DMR-Rahmen<br>dmr_frames.py]
         R --> N
     end
     M <-->|UDP 62031| N
@@ -44,7 +44,7 @@ braucht 64 000 bit/s). Dazu kommen 1150 bit/s Fehlerschutz, zusammen 3600 bit/s.
   Verwürfelung), damit einzelne Bitfehler den Rahmen nicht zerstören.
 - **Bibliothek:** [`blip25-vocoder`](https://pypi.org/project/blip25-vocoder/) rechnet beide
   Richtungen in Software (`Rate.HALF_RATE_2450X2450`). Früher brauchte man dafür einen
-  Hardware-Chip von DVSI (z. B. im ThumbDV-Stick). Die Klasse in `spielleiter/vocoder.py` ist
+  Hardware-Chip von DVSI (z. B. im ThumbDV-Stick). Die Klasse in `gamemaster/vocoder.py` ist
   bewusst klein gehalten, damit sich ein solcher Stick stattdessen anschließen ließe.
 - **Patent:** AMBE+2 ist patentbehaftet (US 8,359,197, läuft bis Mai 2028); die Bibliothek ist
   laut Autor für Forschung und Interoperabilität gedacht.
@@ -55,7 +55,7 @@ Alles außerhalb kostet nur Qualität. Deshalb wird die Sprachausgabe vor dem Ko
 
 ### Vom Sprachrahmen zum DMR-Paket
 
-Die Sprachrahmen allein sind noch kein DMR. `spielleiter/dmr_rahmen.py` baut daraus Durchgänge:
+Die Sprachrahmen allein sind noch kein DMR. `gamemaster/dmr_frames.py` baut daraus Durchgänge:
 
 1. **Kopf** (Voice LC Header): wer sendet an welche Talkgroup, geschützt mit BPTC(196,96) und
    Reed-Solomon.
@@ -68,7 +68,7 @@ Gesendet wird im Takt der Sprache: alle 60 ms ein Paket, so wie es ein echtes Fu
 
 ### Anmeldung am Master
 
-`spielleiter/dmr_netz.py` spricht das Homebrew-/MMDVM-Protokoll, mit dem sich auch ein Pi-Star-Hotspot
+`gamemaster/dmr_network.py` spricht das Homebrew-/MMDVM-Protokoll, mit dem sich auch ein Pi-Star-Hotspot
 anmeldet (UDP-Port 62031):
 
 | Schritt | Paket | Inhalt |
@@ -107,7 +107,7 @@ Text – die lokale C++-Fassung von OpenAIs Whisper.
 ### Vom Text zum Befehl
 
 Funksprüche sind keine Spielbefehle: „Hier ist DK1FO, ich würde sagen, nimm mal die Lampe, kommen.“
-Der Filter in `spielleiter/sprache.py` macht daraus „nimm Lampe“:
+Der Filter in `gamemaster/speech.py` macht daraus „nimm Lampe“:
 
 - Es bleiben nur Wörter, die das Spiel kennt; Rufzeichen, Funkfloskeln und Füllwörter fallen weg.
 - Leicht verhörte Wörter ab vier Buchstaben werden dem ähnlichsten Spielwort zugeordnet
@@ -120,7 +120,7 @@ Welche Wörter zählen, liefert das jeweilige Spiel – der Filter selbst weiß 
 ### Zwei Sprachen, ein Spielstand
 
 Das Spiel `adventure_de` bringt die deutsche Übersetzung und die englischen Originaltexte mit. Der
-Adapter `spielleiter/spiele/adventure.py` startet es in der gewählten Sprache. Weil der Spielstand
+Adapter `gamemaster/games/adventure.py` startet es in der gewählten Sprache. Weil der Spielstand
 nicht an der Sprache hängt, lädt das Umschalten das laufende Spiel in der anderen Sprache neu.
 Lösungsweg und Vorschläge werden auf Deutsch berechnet und über die Bedeutung der Wörter im
 Vokabular des Spiels nach außen übersetzt. Die Qwen3-Stimmen bekommen die Sprache als Vorgabe mit;
@@ -135,13 +135,13 @@ Sprachmodell von Alibaba, das auf Apple-Chips über
 - **Modell:** `Qwen3-TTS-12Hz-1.7B-Base` in 8-Bit-Fassung (1,7 Milliarden Parameter). Auf dem
   Testrechner erzeugt es Sprache etwa dreimal schneller, als sie abgespielt wird.
 - **Feste Stimme durch Klonen:** Das Modell bekommt zu jedem Satz eine kurze Hörprobe samt Text
-  mit und spricht in dieser Stimme weiter. Die beiden Proben in `funk_spielleiter/stimmen/`
-  („erzaehler“, „erzaehlerin“) wurden einmalig mit der VoiceDesign-Variante des Modells aus einer
+  mit und spricht in dieser Stimme weiter. Die beiden Proben in `radio_gamemaster/voices/`
+  („narrator“, „narrator_female“) wurden einmalig mit der VoiceDesign-Variante des Modells aus einer
   Beschreibung erzeugt. Eine eigene Stimme lässt sich als WAV mit passender Textdatei dazulegen.
 - **Satz für Satz:** Lange Raumbeschreibungen werden satzweise erzeugt und in Durchgänge von
   höchstens 40 Sekunden geteilt – so bleibt der Kanal zwischendurch frei.
 - **Eigener Dienst:** Das Modell läuft als kleiner HTTP-Dienst in einer eigenen Python-Umgebung
-  (`spielleiter/tts_dienst.py`, Port 8179), damit seine vielen Abhängigkeiten das Hauptprogramm
+  (`gamemaster/tts_service.py`, Port 8179), damit seine vielen Abhängigkeiten das Hauptprogramm
   nicht belasten. Solange es noch lädt oder falls es fehlt, springt die macOS-Stimme (`say`) ein.
 
 ### Aufbereitung für den Vocoder

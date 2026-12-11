@@ -5,7 +5,7 @@ import webbrowser
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from spielleiter import leitung, web      # noqa: E402
+from gamemaster import controller as leitung, web      # noqa: E402
 
 
 def laeuft_schon():

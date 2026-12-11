@@ -151,7 +151,7 @@ class NeuraleStimme:
     def stimmen(self):
         if not os.path.exists(self.python):
             return []
-        ordner = os.path.join(self.wurzel, 'stimmen')
+        ordner = os.path.join(self.wurzel, 'voices')
         try:
             return sorted(NEURAL + n[:-4] for n in os.listdir(ordner) if n.endswith('.wav'))
         except OSError:
@@ -175,7 +175,7 @@ class NeuraleStimme:
                     self.fehler = 'Umgebung .venv-tts fehlt'
                     return False
                 self.prozess = subprocess.Popen(
-                    [self.python, os.path.join(self.wurzel, 'spielleiter', 'tts_dienst.py'), str(self.port)],
+                    [self.python, os.path.join(self.wurzel, 'gamemaster', 'tts_service.py'), str(self.port)],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(360 if warte else 1):
             if self.prozess.poll() is not None:

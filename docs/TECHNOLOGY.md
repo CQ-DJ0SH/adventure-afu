@@ -1,6 +1,6 @@
 # The technology: voice in, voice out, DMR in between
 
-🇩🇪 [Deutsche Fassung](TECHNIK.md)
+🇩🇪 [Deutsche Fassung](TECHNOLOGY.de.md)
 
 The radio game master combines three building blocks, all running locally on the Mac:
 
@@ -18,14 +18,14 @@ flowchart LR
         M[BrandMeister master]
     end
     subgraph Mac
-        N[DMR network<br>dmr_netz.py] -->|AMBE+2 frames| VD[Vocoder<br>decode]
+        N[DMR network<br>dmr_network.py] -->|AMBE+2 frames| VD[Vocoder<br>decode]
         VD -->|audio 8 kHz| W[Whisper]
         W -->|text| F[Command filter]
         F -->|"take lamp"| S[Game]
         S -->|answer text| Q[Qwen3-TTS]
         Q -->|audio 24 kHz| A[Conditioning<br>ffmpeg → 8 kHz]
         A --> VE[Vocoder<br>encode]
-        VE -->|AMBE+2 frames| R[DMR frames<br>dmr_rahmen.py]
+        VE -->|AMBE+2 frames| R[DMR frames<br>dmr_frames.py]
         R --> N
     end
     M <-->|UDP 62031| N
@@ -44,7 +44,7 @@ uses 64,000 bit/s). Another 1150 bit/s of error protection make 3600 bit/s in to
   scrambling), so that single bit errors do not destroy the frame.
 - **Library:** [`blip25-vocoder`](https://pypi.org/project/blip25-vocoder/) computes both
   directions in software (`Rate.HALF_RATE_2450X2450`). This used to require a hardware chip from
-  DVSI (e.g. in the ThumbDV stick). The class in `spielleiter/vocoder.py` is deliberately small
+  DVSI (e.g. in the ThumbDV stick). The class in `gamemaster/vocoder.py` is deliberately small
   so that such a stick could be connected instead.
 - **Patent:** AMBE+2 is covered by patents (US 8,359,197, runs until May 2028); according to its
   author the library is intended for research and interoperability.
@@ -54,7 +54,7 @@ only costs quality. That is why the speech output is conditioned before encoding
 
 ### From voice frame to DMR packet
 
-Voice frames alone are not DMR yet. `spielleiter/dmr_rahmen.py` builds overs from them:
+Voice frames alone are not DMR yet. `gamemaster/dmr_frames.py` builds overs from them:
 
 1. **Header** (Voice LC Header): who transmits to which talkgroup, protected with BPTC(196,96)
    and Reed-Solomon.
@@ -68,7 +68,7 @@ were checked bit by bit against reference data from HBlink.
 
 ### Logging in to the master
 
-`spielleiter/dmr_netz.py` speaks the Homebrew/MMDVM protocol that a Pi-Star hotspot uses as well
+`gamemaster/dmr_network.py` speaks the Homebrew/MMDVM protocol that a Pi-Star hotspot uses as well
 (UDP port 62031):
 
 | Step | Packet | Contents |
@@ -106,7 +106,7 @@ Whisper – turns the decoded transmission into text.
 ### From text to command
 
 Transmissions are not game commands: "This is DK1FO, I'd say, take the lamp, over."
-The filter in `spielleiter/sprache.py` turns that into "take lamp":
+The filter in `gamemaster/speech.py` turns that into "take lamp":
 
 - Only words the game knows remain; callsigns, radio phrases and filler words are dropped.
 - Slightly misheard words of four letters or more are matched to the most similar game word
@@ -120,7 +120,7 @@ Which words count is supplied by the game – the filter itself knows nothing ab
 ### Two languages, one game state
 
 The game `adventure_de` already contains both the German translation and the English original
-texts. The adapter `spielleiter/spiele/adventure.py` starts it in the chosen language. Because
+texts. The adapter `gamemaster/games/adventure.py` starts it in the chosen language. Because
 the game's saved state is independent of the language, switching reloads the running game in the
 other language. The walkthrough and the suggestions are computed in German and translated
 outward via the meaning of each word in the game's own vocabulary.
@@ -134,8 +134,8 @@ model by Alibaba that runs on Apple chips via [MLX](https://github.com/ml-explor
 - **Model:** `Qwen3-TTS-12Hz-1.7B-Base` in an 8-bit version (1.7 billion parameters). On the test
   machine it generates speech about three times faster than it is played.
 - **Fixed voice by cloning:** with every sentence the model gets a short audio sample with its
-  text and continues in that voice. The two samples in `funk_spielleiter/stimmen/`
-  ("erzaehler", "erzaehlerin") were generated once from a description with the model's
+  text and continues in that voice. The two samples in `radio_gamemaster/voices/`
+  ("narrator", "narrator_female") were generated once from a description with the model's
   VoiceDesign variant – in German. For English the model is told to speak English with the same
   voice; your own voice can be added as a WAV with a matching text file.
 - **Sentence by sentence:** each sentence is generated on its own and transmitted while the next
@@ -143,7 +143,7 @@ model by Alibaba that runs on Apple chips via [MLX](https://github.com/ml-explor
   from a cache on disk. Long room descriptions are split into overs of at most 40 seconds so that
   the channel is free in between.
 - **A service of its own:** the model runs as a small HTTP service in its own Python environment
-  (`spielleiter/tts_dienst.py`, port 8179) so that its many dependencies do not burden the main
+  (`gamemaster/tts_service.py`, port 8179) so that its many dependencies do not burden the main
   program. While it is still loading, or if it is missing, a macOS voice (`say`) steps in.
 
 ### Conditioning for the vocoder

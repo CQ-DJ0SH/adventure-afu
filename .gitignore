@@ -1,15 +1,15 @@
 # Umgebungen und grosse Modelle (werden bei der Einrichtung neu geholt)
 .venv/
 .venv-tts/
-funk_spielleiter/modelle/
+radio_gamemaster/models/
 __pycache__/
 *.pyc
 .DS_Store
 
 # Persoenliches und Laufzeitdaten
-funk_spielleiter/einstellungen.json
-funk_spielleiter/rufzeichen.json
-funk_spielleiter/spielstaende/
-funk_spielleiter/aufnahmen/
-funk_spielleiter/zwischenspeicher/
+radio_gamemaster/settings.json
+radio_gamemaster/callsigns.json
+radio_gamemaster/saves/
+radio_gamemaster/recordings/
+radio_gamemaster/cache/
 .claude/

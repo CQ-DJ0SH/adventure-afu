@@ -1,135 +1,135 @@
-# Adventure auf Deutsch – als Funkspiel über DMR
+# Adventure as a voice game over DMR
 
-🇬🇧 [English version](README.en.md)
+🇩🇪 [Deutsche Fassung](README.de.md)
 
-Das klassische Höhlen-Abenteuer von Will Crowther und Don Woods (Colossal Cave, 350 Punkte),
-auf Deutsch – und als Gemeinschaftsspiel für eine DMR-Talkgroup: Die Mitspieler sprechen ihre
-Befehle ins Funkgerät, ein „Funk-Spielleiter“ versteht sie, spielt den Zug und sagt die Antwort
-des Spiels wieder auf dem Kanal an. Spiel, Ansagen, Spracherkennung und Dashboard lassen sich
-zwischen **Deutsch und Englisch** umschalten – auch mitten im Spiel.
+The classic cave adventure by Will Crowther and Don Woods (Colossal Cave, 350 points) as a
+group game for a DMR talkgroup: the players speak their commands into their radios, a
+"radio game master" understands them, plays the move and announces the game's answer on the
+channel again. The game, the announcements, the speech recognition and the dashboard can be
+switched between **German and English** – even in the middle of a game.
 
-![Dashboard des Funk-Spielleiters](doku/dashboard.png)
+![Dashboard of the radio game master](docs/dashboard.png)
 
-## Das Spiel
+## The game
 
-**Adventure** – auch *Colossal Cave Adventure* oder kurz *ADVENT* – gilt als das erste
-Textadventure der Computergeschichte und hat dem ganzen Genre seinen Namen gegeben.
+**Adventure** – also *Colossal Cave Adventure* or simply *ADVENT* – is regarded as the first
+text adventure in computing history and gave the whole genre its name.
 
-- **Will Crowther** schrieb ab 1975 die Urfassung in Fortran für einen PDP-10-Großrechner bei
-  BBN. Er war Höhlenforscher; das Höhlensystem im Spiel folgt in weiten Teilen der echten
-  Mammoth Cave in Kentucky – Namen wie „Bedquilt“ stammen von dort.
-- **Don Woods** stieß 1976/77 in Stanford über das ARPAnet auf das Programm und baute es mit
-  Crowthers Einverständnis kräftig aus: mehr Räume und Rätsel, dazu die Fantasy-Elemente –
-  Schätze, Zwerge, der Pirat, Zaubersprüche und die Punktewertung.
+- **Will Crowther** wrote the original version in Fortran from 1975 on, for a PDP-10 mainframe
+  at BBN. He was a caver; large parts of the cave in the game follow the real Mammoth Cave in
+  Kentucky – names such as "Bedquilt" come from there.
+- **Don Woods** found the program in 1976/77 at Stanford via the ARPAnet and, with Crowther's
+  consent, extended it considerably: more rooms and puzzles, plus the fantasy elements –
+  treasures, dwarves, the pirate, magic words and the scoring.
 
-Gespielt wird ganz ohne Grafik: Das Spiel beschreibt in Worten, wo man steht und was man sieht,
-und man antwortet mit kurzen Befehlen aus ein oder zwei Wörtern – einer Richtung („Norden“) oder
-einer Handlung („nimm Lampe“, „öffne Gitter“). Ziel ist, die Höhle zu erkunden, ihre Rätsel zu
-lösen und alle fünfzehn Schätze ins Brunnenhaus zu bringen. Wer alles schafft, kommt auf
-350 Punkte. Berühmt geworden ist vor allem das Zauberwort `XYZZY`.
+There are no graphics at all: the game describes in words where you are and what you see, and
+you answer with short commands of one or two words – a direction ("north") or an action
+("take lamp", "unlock grate"). The goal is to explore the cave, solve its puzzles and bring all
+fifteen treasures to the well house. Whoever manages everything reaches 350 points. The magic
+word `XYZZY` became famous.
 
-Über das ARPAnet verbreitete sich das Spiel in kurzer Zeit an den Rechenzentren der USA. Auf ihm
-bauen Zork, die Infocom-Spiele und später die Grafik-Adventures wie King’s Quest auf.
+That principle is exactly what makes it suitable for radio: it needs no screen, only listening
+and short, clear messages – which is what radio operators do anyway. The whole round plays one
+character together; whoever has an idea transmits the next command.
 
-Genau dieses Spielprinzip macht es zum Funkspiel tauglich: Es braucht keinen Bildschirm, nur
-Zuhören und kurze, klare Ansagen – also das, was man im Funkbetrieb ohnehin tut. In der Runde
-spielen alle gemeinsam eine Figur; wer eine Idee hat, funkt den nächsten Befehl.
+This is the complete 350-point version. In German it uses a German translation (the English
+original words still work); switched to English it uses the original texts. More on its history:
+[Wikipedia – Colossal Cave Adventure](https://en.wikipedia.org/wiki/Colossal_Cave_Adventure).
 
-Die Fassung hier ist die vollständige 350-Punkte-Version mit
-deutschen Texten. Die englischen Originalwörter funktionieren weiterhin. Mehr zur Geschichte:
-[Wikipedia – Adventure (Computerspiel, 1976)](https://de.wikipedia.org/wiki/Colossal_Cave_Adventure).
+## The two parts
 
-## Die zwei Teile
-
-| Ordner | Inhalt |
+| Folder | Contents |
 |---|---|
-| [`adventure_de/`](adventure_de/LIESMICH.md) | Das Spiel selbst: deutsche Python-Fassung von Adventure, auch allein im Terminal spielbar |
-| [`funk_spielleiter/`](funk_spielleiter/LIESMICH.md) | Spracheingabe und -ausgabe über DMR (BrandMeister) mit Spielleiter-Dashboard im Browser |
+| [`adventure_de/`](adventure_de/LIESMICH.md) (German readme) | The game itself: a Python version of Adventure with German and English texts, also playable on its own in the terminal |
+| [`radio_gamemaster/`](radio_gamemaster/README.md) | Speech input and output over DMR (BrandMeister) with a game master dashboard in the browser |
 
-## So läuft ein Funkspruch durch
+Folder and file names are English; identifiers inside the code are German.
 
-1. **Empfang** – Das Programm meldet sich selbst als Hotspot am BrandMeister-Master an
-   (Homebrew/MMDVM-Protokoll) und empfängt die Sprachpakete der Talkgroup.
-2. **Decodieren** – Die AMBE+2-Sprache wird per Software-Vocoder (`blip25-vocoder`) zu Ton.
-3. **Erkennen** – `whisper.cpp` (Modell large-v3-turbo, lokal) schreibt den Funkspruch mit.
-4. **Befehl filtern** – Aus „Hier ist DK1FO, nimm die Lampe, kommen“ wird „nimm Lampe“.
-5. **Spielen** – Der Befehl geht ins Spiel (automatisch oder nach Bestätigung des Spielleiters).
-6. **Ansagen** – Die Antwort wird gesprochen (Qwen3-TTS oder macOS-Stimme), in AMBE+2 codiert
-   und als DMR-Durchgang in die Talkgroup gesendet.
+## How a transmission passes through
 
-Alles läuft lokal auf dem Mac; nur die DMR-Pakete gehen zum Master.
+1. **Reception** – The program logs in to the BrandMeister master as a hotspot of its own
+   (Homebrew/MMDVM protocol) and receives the voice packets of the talkgroup.
+2. **Decoding** – The AMBE+2 voice is turned into audio by a software vocoder (`blip25-vocoder`).
+3. **Recognition** – `whisper.cpp` (model large-v3-turbo, local) transcribes the transmission.
+4. **Filtering the command** – "This is DK1FO, take the lamp, over" becomes "take lamp".
+5. **Playing** – The command goes to the game (automatically or after the game master confirms).
+6. **Announcing** – The answer is spoken (Qwen3-TTS or a macOS voice), encoded in AMBE+2 and
+   transmitted to the talkgroup as a DMR over.
 
-Wie Qwen3 (Ausgabe), Whisper (Eingabe) und der Vocoder (DMR) im Einzelnen arbeiten, erklärt
-[doku/TECHNIK.md](doku/TECHNIK.md).
+Everything runs locally on the Mac; only the DMR packets go to the master.
 
-## Was das Dashboard kann
+How Qwen3 (output), Whisper (input) and the vocoder (DMR) work in detail is explained in
+[docs/TECHNOLOGY.md](docs/TECHNOLOGY.md).
 
-- Umschalter Deutsch/Englisch oben rechts: Spieltexte, Vorschläge, Ansagen, Funkalphabet,
-  Erkennungssprache, Stimmenliste und das Dashboard selbst wechseln gemeinsam; ein laufendes Spiel
-  geht an derselben Stelle in der anderen Sprache weiter
-- BrandMeister-Anmeldung; das Hotspot-Passwort liegt nur im macOS-Schlüsselbund
-- Hauptschalter „Sender aus / scharf“ – ohne ihn geht nichts auf den Funk
-- Verlauf aller Funksprüche mit erkanntem Text, Befehl und Nachhören
-- Erkannte Befehle automatisch spielen, erst bestätigen oder nur anzeigen
-- Vorschläge für den nächsten Zug, der richtige Zug laut Lösungsplan ist mit ★ markiert
-- Spielstand speichern und laden, Spielpause
-- Rufzeichen werden im Funkalphabet gesprochen; auf Wunsch beginnt jede Antwort mit dem Rufzeichen
-  dessen, der den Befehl gefunkt hat
-- Schnelle Antwort: Die Stimme wird Satz für Satz erzeugt und sofort ausgegeben; schon Gesprochenes
-  kommt aus einem Zwischenspeicher
-- Helles und dunkles Farbschema
-- Empfangsanzeige: was zuletzt vom Master kam und warum es gegebenenfalls verworfen wurde
-- Mithören im Browser, empfangene Funksprüche einzeln stummschaltbar; Seitenpanels einklappbar
-- Test ohne Funk: Mikrofon oder getippter Probesatz durch die ganze Kette
-- Die Spiellogik ist austauschbar (Beispiel: `spielleiter/spiele/zahlenraten.py`)
+## What the dashboard can do
 
-## Installieren (macOS, Apple Silicon)
+- German/English switch in the header: game texts, suggestions, announcements, phonetic alphabet,
+  recognition language, voice list and the dashboard itself change together; a running game
+  continues at the same place in the other language
+- BrandMeister login; the hotspot password is kept only in the macOS keychain
+- Master switch "Transmitter off / armed" – without it nothing goes on the air
+- Log of all transmissions with recognised text, command and playback
+- Play recognised commands automatically, confirm them first, or only show them
+- Suggestions for the next move; the correct move according to the walkthrough is marked with ★
+- Save and load games, pause the game
+- Callsigns are spoken in the phonetic alphabet; optionally every answer starts with the callsign
+  of whoever sent the command
+- Fast answers: the voice is generated sentence by sentence and played at once; anything spoken
+  before comes from a cache
+- Light and dark colour scheme
+- Reception indicator: what last arrived from the master and, if so, why it was discarded
+- Monitoring in the browser, received transmissions can be muted separately; side panels fold away
+- Test without radio: microphone or a typed test sentence through the whole chain
+- The game logic is exchangeable (example: `gamemaster/games/number_guessing.py`)
 
-1. Das Archiv aus dem aktuellen [Release](../../releases/latest) laden und entpacken.
-2. Falls noch nicht vorhanden, [Homebrew](https://brew.sh) installieren.
-3. Im entpackten Ordner den Installer starten – im Terminal:
+## Installing (macOS, Apple Silicon)
+
+1. Download the archive from the current [release](../../releases/latest) and unpack it.
+2. Install [Homebrew](https://brew.sh) if you do not have it yet.
+3. Start the installer in the unpacked folder – in the terminal:
 
 ```bash
-zsh installieren.command
+zsh install.command
 ```
 
-Der Installer holt die nötigen Programme (Python 3.13, ffmpeg, whisper.cpp), richtet die
-Python-Umgebung ein, lädt das Erkennungsmodell (1,5 GB) und prüft am Ende, ob Vocoder, DMR-Rahmen
-und Spiel laufen. Die natürlichen Stimmen (Qwen3) sind eine Rückfrage; ohne sie spricht die
-macOS-Stimme. Er lässt sich gefahrlos mehrfach starten – ein abgebrochener Download wird fortgesetzt.
+The installer fetches the required programs (Python 3.13, ffmpeg, whisper.cpp), sets up the
+Python environment, downloads the recognition model (1.5 GB) and finally checks that vocoder,
+DMR frames and game work. The natural voices (Qwen3) are optional; without them a macOS voice
+speaks. It can safely be run several times – an interrupted download is resumed. On a Mac that
+is not set to German the installer speaks English.
 
-Ein Doppelklick auf `installieren.command` geht auch; macOS fragt bei einer aus dem Netz geladenen
-Datei aber nach und verlangt dann Rechtsklick → „Öffnen“.
+Double-clicking `install.command` works too; macOS asks about a file downloaded from the
+net and then requires right-click → "Open".
 
-Nach der Installation im Dashboard DMR-ID, Rufzeichen und Hotspot-Passwort eintragen und bei
-BrandMeister die Talkgroup als statische Talkgroup des Hotspots hinterlegen.
+After installing, enter DMR ID, callsign and hotspot password in the dashboard, and register the
+talkgroup as a static talkgroup of the hotspot at BrandMeister.
 
-## Starten
+## Starting
 
-Doppelklick auf `funk_spielleiter/start.command` – das Dashboard öffnet sich im Browser
-(http://127.0.0.1:8621/). Beenden mit Ctrl-C im Terminal-Fenster.
-Einzelheiten, der Ablauf für den Funkabend und das Anschließen eigener Spiele stehen in
-[`funk_spielleiter/LIESMICH.md`](funk_spielleiter/LIESMICH.md).
+Double-click `radio_gamemaster/start.command` – the dashboard opens in the browser
+(http://127.0.0.1:8621/). English is the default; the selector at the top right switches to
+German. Quit with Ctrl-C in the terminal window. Details, the procedure for a radio evening and how to connect your own
+games are in [`radio_gamemaster/README.md`](radio_gamemaster/README.md).
 
-## Stand
+## Status
 
-- Geprüft: Anmeldung am echten BrandMeister-Master, die Sprachkette (Ausgabe → Vocoder →
-  DMR-Rahmen → Erkennung) im Selbsttest, die DMR-Rahmen gegen Referenzdaten, der Lösungsplan in
-  40 automatischen Durchläufen (meist 340–350 von 350 Punkten).
-- Im Funkbetrieb geprüft (10.12.2026, Testgruppe 4711, Gegenstelle HamTalk): Ein gesprochener
-  Befehl kam über die Talkgroup an, wurde erkannt und gespielt; die Antwort ging auf den Funk und
-  war auf der Gegenstelle zu hören.
-- Englisch: bisher nur am Rechner geprüft – automatische Durchläufe durch das englische Spiel
-  (350 von 350 Punkten), Umschalten im laufenden Spiel und gesprochene englische Befehle durch
-  Vocoder und Erkennung. Auf dem Funk noch nicht ausprobiert.
-- Noch offen: ein Spielabend mit mehreren Teilnehmern in der Talkgroup 2621.
+- Tested: login at the real BrandMeister master, the voice chain (output → vocoder → DMR frames →
+  recognition) in a self-test, the DMR frames against reference data, the walkthrough in
+  40 automatic runs (mostly 340–350 of 350 points).
+- Tested on the air (10 Dec 2026, test group 4711, remote station HamTalk), in German: a spoken
+  command arrived via the talkgroup, was recognised and played; the answer went on the air and
+  was heard at the remote station.
+- English: tested locally only – automatic runs through the English game (350 of 350 points),
+  switching languages in a running game, and spoken English commands through vocoder and
+  recognition. Not yet tried on the air.
+- Still open: a game evening with several participants.
 
-## Hinweise
+## Notes
 
-- Der AMBE+2-Vocoder ist patentbehaftet (US 8,359,197, bis Mai 2028); `blip25-vocoder` ist für
-  Forschung und Interoperabilität gedacht.
-- Senden darf nur, wer eine Amateurfunkzulassung hat; die Rufzeichennennung ist eingebaut.
-- Die beiden Qwen3-Stimmen sind aus deutschen Hörproben geklont. Englisch sprechen sie, aber mit
-  eigener Färbung; für eine englische Stimme eine eigene Aufnahme nach `funk_spielleiter/stimmen/`
-  legen oder eine macOS-Stimme wählen.
-- Einstellungen, Spielstände, Modelle und das Passwort sind in diesem Repository nicht enthalten.
+- The two Qwen3 voices are cloned from German reference recordings. They do speak English, but
+  with their own colouring; for a native English voice put your own short recording into
+  `radio_gamemaster/voices/` (see the game master's README) or choose a macOS voice.
+- The AMBE+2 vocoder is covered by patents (US 8,359,197, until May 2028); `blip25-vocoder` is
+  intended for research and interoperability.
+- Only licensed radio amateurs may transmit; station identification is built in.
+- Settings, saved games, models and the password are not part of this repository.

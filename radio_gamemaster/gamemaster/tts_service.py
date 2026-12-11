@@ -1,10 +1,10 @@
 """Sprachdienst mit Qwen3-TTS (laeuft in der eigenen Umgebung .venv-tts, nicht im Spielleiter).
 
-Start:  .venv-tts/bin/python spielleiter/tts_dienst.py [port]
-POST /sprich  {"text": ..., "stimme": "erzaehler", "sprache": "de"}  ->  WAV (24 kHz, mono, int16)
+Start:  .venv-tts/bin/python gamemaster/tts_service.py [port]
+POST /sprich  {"text": ..., "stimme": "narrator", "sprache": "de"}  ->  WAV (24 kHz, mono, int16)
 
-Die Stimmen liegen als Referenzaufnahme in ``stimmen/<name>.wav`` mit dem gesprochenen
-Text in ``stimmen/<name>.txt`` (oder gemeinsam in ``referenztext.txt``). Eine eigene
+Die Stimmen liegen als Referenzaufnahme in ``voices/<name>.wav`` mit dem gesprochenen
+Text in ``voices/<name>.txt`` (oder gemeinsam in ``reference_text.txt``). Eine eigene
 Stimme entsteht, indem man dort eine 5-10 s lange Aufnahme samt Text ablegt.
 """
 import io
@@ -21,7 +21,7 @@ import numpy as np
 from mlx_audio.tts.utils import load_model
 
 MODELL = 'mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit'
-STIMMEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'stimmen')
+STIMMEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'voices')
 
 modell = load_model(MODELL)
 sperre = threading.Lock()
@@ -32,7 +32,7 @@ def referenz(stimme):
         raise ValueError('ungültiger Stimmenname')
     ton = os.path.join(STIMMEN, stimme + '.wav')
     eigener = os.path.join(STIMMEN, stimme + '.txt')
-    with open(eigener if os.path.exists(eigener) else os.path.join(STIMMEN, 'referenztext.txt'), encoding='utf-8') as f:
+    with open(eigener if os.path.exists(eigener) else os.path.join(STIMMEN, 'reference_text.txt'), encoding='utf-8') as f:
         return ton, f.read().strip()
 
 

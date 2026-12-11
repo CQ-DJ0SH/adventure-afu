@@ -1,6 +1,6 @@
 # Radio game master (Funk-Spielleiter)
 
-🇩🇪 [Deutsche Fassung](LIESMICH.md)
+🇩🇪 [Deutsche Fassung](README.de.md)
 
 Play text games by voice over a DMR talkgroup. The program logs in to BrandMeister like a
 hotspot, encodes and decodes the voice (AMBE+2), speaks the game's output and recognises the
@@ -26,7 +26,7 @@ It changes everything together:
 
 A running game continues at the same place in the other language. The voice chosen last is
 remembered per language. The setting is stored as `sprache` (`de` or `en`) in
-`einstellungen.json`.
+`settings.json`.
 
 ## Procedure for a game evening
 
@@ -44,19 +44,19 @@ remembered per language. The setting is stored as `sprache` (`de` or `en`) in
 
 | File | Purpose |
 |---|---|
-| `spielleiter/spiele/` | exchangeable games; `__init__.py` describes the interface, `zahlenraten.py` (guess the number) is the template |
-| `spielleiter/spiele/adventure.py` | adapter for `../adventure_de` (the original stays unchanged) |
-| `spielleiter/dmr_netz.py` | login and voice packets (Homebrew/MMDVM protocol) |
-| `spielleiter/dmr_rahmen.py` | building and taking apart DMR voice bursts |
-| `spielleiter/vocoder.py` | AMBE+2 codec (exchangeable, e.g. for a DVSI stick) |
-| `spielleiter/sprache.py` | speech output, recognition (whisper.cpp), command filter |
-| `spielleiter/texte.py` | English translations of the messages, phonetic alphabets |
-| `spielleiter/leitung.py` | control flow and settings |
-| `spielleiter/web.py`, `web/index.html` | dashboard |
+| `gamemaster/games/` | exchangeable games; `__init__.py` describes the interface, `number_guessing.py` is the template |
+| `gamemaster/games/adventure.py` | adapter for `../adventure_de` (the original stays unchanged) |
+| `gamemaster/dmr_network.py` | login and voice packets (Homebrew/MMDVM protocol) |
+| `gamemaster/dmr_frames.py` | building and taking apart DMR voice bursts |
+| `gamemaster/vocoder.py` | AMBE+2 codec (exchangeable, e.g. for a DVSI stick) |
+| `gamemaster/speech.py` | speech output, recognition (whisper.cpp), command filter |
+| `gamemaster/i18n.py` | English translations of the messages, phonetic alphabets |
+| `gamemaster/controller.py` | control flow and settings |
+| `gamemaster/web.py`, `web/index.html` | dashboard |
 
 ## Connecting your own game
 
-Copy `spielleiter/spiele/zahlenraten.py`, fill in `NAME`, `start()` and `eingabe()` (input) – it
+Copy `gamemaster/games/number_guessing.py`, fill in `NAME`, `start()` and `eingabe()` (input) – it
 then appears in the game list. With `vokabular()` the game master filters the command
 ("take lamp") out of the transmission ("This is DK1FO, please take the lamp, over").
 
@@ -77,14 +77,14 @@ without `SPRACHEN` simply stays German.
 
 ## Natural voices (Qwen3-TTS)
 
-Besides the system voices the voice list offers `Qwen3: erzaehler` (male narrator) and
-`Qwen3: erzaehlerin` (female narrator). They come from a local speech model running in its own
-environment `.venv-tts` (`spielleiter/tts_dienst.py`, starts by itself as soon as a Qwen3 voice
+Besides the system voices the voice list offers `Qwen3: narrator` (male narrator) and
+`Qwen3: narrator_female` (female narrator). They come from a local speech model running in its own
+environment `.venv-tts` (`gamemaster/tts_service.py`, starts by itself as soon as a Qwen3 voice
 is selected). Both are cloned from German reference recordings: they speak English when the
 language is switched, but not like a native speaker.
 
-Your own voice: put a 5–10 s recording into `stimmen/<name>.wav` and the text spoken in it into
-`stimmen/<name>.txt` – after the next start it is in the list. An English recording gives an
+Your own voice: put a 5–10 s recording into `voices/<name>.wav` and the text spoken in it into
+`voices/<name>.txt` – after the next start it is in the list. An English recording gives an
 English-sounding voice.
 
 ## Pausing the game
@@ -105,7 +105,7 @@ If a game knows its solution, `loesung()` returns the next correct command and
 `loesungsetappe()` the stage it belongs to. The dashboard marks this move in green with ★ – only
 for the game master; it is not announced by itself.
 
-For the cave adventure the plan is in `spielleiter/spiele/adventure_loesung.py`: 28 stages from
+For the cave adventure the plan is in `gamemaster/games/adventure_solver.py`: 28 stages from
 the grate to the finale; the routes are computed by a path search from the current game state, so
 it stays right even when the round has left the usual path. In English the same plan is used and
 each move is translated. What cannot be planned is chance: dwarves may hit, and the pirate

@@ -10,7 +10,7 @@ import socket
 import threading
 import time
 
-from . import dmr_rahmen
+from . import dmr_frames as dmr_rahmen
 
 PORT = 62031
 PING_ABSTAND = 5.0

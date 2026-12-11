@@ -1,6 +1,6 @@
 # Funk-Spielleiter
 
-🇬🇧 [English version](README.en.md)
+🇬🇧 [English version](README.md)
 
 Textspiele per Sprache über eine DMR-Talkgroup spielen – ohne HamTalk. Das Programm meldet
 sich selbst wie ein Hotspot bei BrandMeister an, kodiert und dekodiert die Sprache (AMBE+2),
@@ -18,7 +18,7 @@ Vorschläge (Adventure nimmt auf Englisch seine Originaltexte), die Ansagen des 
 Rufzeichennennung und Schlusswort (solange sie nicht selbst geschrieben sind), das Funkalphabet,
 die Sprache der Erkennung, die Liste der macOS-Stimmen und das Dashboard. Ein laufendes Spiel geht
 an derselben Stelle in der anderen Sprache weiter; die zuletzt gewählte Stimme wird je Sprache
-gemerkt. Gespeichert wird die Wahl als `sprache` (`de` oder `en`) in `einstellungen.json`.
+gemerkt. Gespeichert wird die Wahl als `sprache` (`de` oder `en`) in `settings.json`.
 
 ## Ablauf am Montag
 
@@ -36,19 +36,19 @@ Durchgang (dann bucht BrandMeister sie dynamisch).
 
 | Datei | Aufgabe |
 |---|---|
-| `spielleiter/spiele/` | austauschbare Spiele; `__init__.py` beschreibt die Schnittstelle, `zahlenraten.py` ist die Vorlage |
-| `spielleiter/spiele/adventure.py` | Adapter für `../adventure_de` (Original bleibt unverändert) |
-| `spielleiter/dmr_netz.py` | Anmeldung und Sprachpakete (Homebrew/MMDVM-Protokoll) |
-| `spielleiter/dmr_rahmen.py` | DMR-Sprachbursts bauen und zerlegen |
-| `spielleiter/vocoder.py` | AMBE+2-Codec (austauschbar, z. B. gegen einen DVSI-Stick) |
-| `spielleiter/sprache.py` | Sprachausgabe (`say`), Erkennung (whisper.cpp), Befehlsfilter |
-| `spielleiter/texte.py` | englische Fassung der Meldungen, Funkalphabete |
-| `spielleiter/leitung.py` | Ablaufsteuerung und Einstellungen |
-| `spielleiter/web.py`, `web/index.html` | Dashboard |
+| `gamemaster/games/` | austauschbare Spiele; `__init__.py` beschreibt die Schnittstelle, `number_guessing.py` ist die Vorlage |
+| `gamemaster/games/adventure.py` | Adapter für `../adventure_de` (Original bleibt unverändert) |
+| `gamemaster/dmr_network.py` | Anmeldung und Sprachpakete (Homebrew/MMDVM-Protokoll) |
+| `gamemaster/dmr_frames.py` | DMR-Sprachbursts bauen und zerlegen |
+| `gamemaster/vocoder.py` | AMBE+2-Codec (austauschbar, z. B. gegen einen DVSI-Stick) |
+| `gamemaster/speech.py` | Sprachausgabe (`say`), Erkennung (whisper.cpp), Befehlsfilter |
+| `gamemaster/i18n.py` | englische Fassung der Meldungen, Funkalphabete |
+| `gamemaster/controller.py` | Ablaufsteuerung und Einstellungen |
+| `gamemaster/web.py`, `web/index.html` | Dashboard |
 
 ## Eigenes Spiel anschließen
 
-`spielleiter/spiele/zahlenraten.py` kopieren, `NAME`, `start()` und `eingabe()` füllen – es
+`gamemaster/games/number_guessing.py` kopieren, `NAME`, `start()` und `eingabe()` füllen – es
 erscheint danach in der Spielauswahl. Mit `vokabular()` filtert der Spielleiter aus dem
 Funkspruch („Hier ist DK1FO, nimm bitte die Lampe, kommen“) den Befehl („nimm lampe“).
 
@@ -71,12 +71,12 @@ in `erzeuge(ordner, sprache)` entgegen; Anzeigenamen je Sprache stehen in `NAMEN
 
 ## Natürliche Stimmen (Qwen3-TTS)
 
-In der Stimmenauswahl stehen neben den Systemstimmen `Qwen3: erzaehler` und `Qwen3: erzaehlerin`.
+In der Stimmenauswahl stehen neben den Systemstimmen `Qwen3: narrator` und `Qwen3: narrator_female`.
 Sie kommen aus einem lokalen Sprachmodell, das in der eigenen Umgebung `.venv-tts` läuft
-(`spielleiter/tts_dienst.py`, startet von selbst, sobald eine Qwen3-Stimme gewählt ist).
+(`gamemaster/tts_service.py`, startet von selbst, sobald eine Qwen3-Stimme gewählt ist).
 
-Eigene Stimme: eine 5–10 s lange Aufnahme als `stimmen/<name>.wav` ablegen und den darin
-gesprochenen Text als `stimmen/<name>.txt` – nach dem nächsten Start steht sie in der Auswahl.
+Eigene Stimme: eine 5–10 s lange Aufnahme als `voices/<name>.wav` ablegen und den darin
+gesprochenen Text als `voices/<name>.txt` – nach dem nächsten Start steht sie in der Auswahl.
 
 ## Spielpause
 
@@ -96,7 +96,7 @@ Kennt ein Spiel seinen Lösungsweg, liefert es mit `loesung()` den nächsten ric
 `loesungsetappe()` das Teilziel dazu. Das Dashboard markiert diesen Zug grün mit ★ – nur für den
 Spielleiter, angesagt wird er nicht von selbst (abschaltbar mit „Richtigen Zug markieren“).
 
-Beim Höhlen-Abenteuer steckt der Plan in `spielleiter/spiele/adventure_loesung.py`: 28 Etappen vom
+Beim Höhlen-Abenteuer steckt der Plan in `gamemaster/games/adventure_solver.py`: 28 Etappen vom
 Gitter bis zum Finale, die Wege rechnet eine Wegsuche aus dem aktuellen Spielstand – er stimmt also
 auch, wenn die Runde vom üblichen Pfad abgekommen ist. Im Test (40 automatische Durchläufe, immer
 der markierte Zug) endeten fast alle mit 340 bis 350 von 350 Punkten. Nicht planbar bleibt der

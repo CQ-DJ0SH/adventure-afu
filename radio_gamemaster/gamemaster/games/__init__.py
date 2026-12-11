@@ -9,7 +9,7 @@ Kann ein Spiel mehrere Sprachen, nennt es sie in ``SPRACHEN = ('de', 'en')`` und
 nimmt die Sprache als zweites Argument: ``erzeuge(ordner, sprache)``.
 
 Der Spielleiter kennt nur die Klasse ``Spiel`` unten. Wer ein anderes Spiel
-anschliessen will, kopiert ``zahlenraten.py`` und fuellt die Methoden.
+anschliessen will, kopiert ``number_guessing.py`` und fuellt die Methoden.
 """
 import importlib
 import pkgutil
