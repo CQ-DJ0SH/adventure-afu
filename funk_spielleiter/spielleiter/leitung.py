@@ -15,6 +15,7 @@ from . import dmr_netz, dmr_rahmen, spiele, sprache, vocoder
 
 WURZEL = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DATEI = os.path.join(WURZEL, 'einstellungen.json')
+SPEICHER = os.path.join(WURZEL, 'zwischenspeicher')      # schon einmal gesprochene Saetze
 SCHLUESSELBUND = 'funk-spielleiter'
 
 STANDARD = {
@@ -62,6 +63,7 @@ class Spielleiter:
         self.version = 0
         self.geaendert = threading.Condition()
         self.vocoder = vocoder.SoftwareVocoder()
+        self._stille = self.vocoder.kodiere(np.zeros(1600, dtype=np.int16))[5]   # ein Rahmen Stille
         self.netz = dmr_netz.DmrNetz(self.vocoder, self._vom_netz)
         self.erkennung = sprache.Erkennung(os.path.join(WURZEL, 'modelle', 'ggml-large-v3-turbo.bin'))
         self.spiel = None
@@ -108,7 +110,8 @@ class Spielleiter:
         with self.sperre:
             self.verlauf.append(e)
             for alt in self.verlauf[:-300]:
-                self.clips.pop(alt.get('clip'), None)
+                for clip in [alt.get('clip')] + alt.get('clips', []):
+                    self.clips.pop(clip, None)
             del self.verlauf[:-300]
         self._neu()
         return e
@@ -429,19 +432,83 @@ class Spielleiter:
         if funk and self.cfg['kennung'] and time.monotonic() - self.letzte_kennung > minuten * 60:
             text = self.cfg['kennung'] + ' ' + text
             self.letzte_kennung = time.monotonic()
-        pcm = sprache.sprich(aussprache(text), self.cfg['stimme'], self.cfg['tempo'], self.neural)
-        rahmen = self.vocoder.kodiere(pcm)
-        # Mithoer-Clip: genau das, was ein Funkgeraet aus den Rahmen macht
-        clip = 'c%d' % auftrag['id']
-        self.clips[clip] = sprache.wav_bytes(vocoder.dekodiere_alle(self.vocoder, rahmen))
-        eintrag = self._eintrag('tx', text=text, clip=clip, dauer=len(rahmen) * 0.02,
+        # Satzweise erzeugen und sofort ausgeben: Die Stimme rechnet schneller, als sie spricht,
+        # also laeuft der erste Satz schon, waehrend die naechsten entstehen.
+        teile = sprache.stuecke(aussprache(text))
+        stimme, tempo = self.cfg['stimme'], self.cfg['tempo']
+        eintrag = self._eintrag('tx', text=text, clips=[], dauer=0.0,
                                 status='sendet' if funk else 'lokal', quelle=auftrag['quelle'])
+        schlange, halt, fehler = queue.Queue(), threading.Event(), []
+
+        def erzeuge():
+            try:
+                for nr, teil in enumerate(teile):
+                    if halt.is_set():
+                        return
+                    pcm = sprache.sprich_stueck(teil, stimme, tempo, self.neural, SPEICHER)
+                    if nr == 0:                          # Vorlauf: Funkgeraete oeffnen verzoegert
+                        pcm = np.concatenate([np.zeros(sprache.RATE // 4, dtype=np.int16), pcm])
+                    rahmen = self.vocoder.kodiere(pcm)
+                    # Mithoer-Clip: genau das, was ein Funkgeraet aus den Rahmen macht
+                    clip = 'c%d_%d' % (auftrag['id'], nr)
+                    self.clips[clip] = sprache.wav_bytes(vocoder.dekodiere_alle(self.vocoder, rahmen))
+                    eintrag['clips'].append(clip)
+                    eintrag['dauer'] += len(rahmen) * 0.02
+                    schlange.put(rahmen)
+                    self._neu()
+            except Exception as f:
+                fehler.append(f)
+            finally:
+                schlange.put(None)
+            if funk:
+                self._waerme_vor(halt, stimme, tempo)
+
         if not funk:
+            erzeuge()
+            if fehler:
+                eintrag['status'] = 'abgebrochen'
+                raise fehler[0]
             return
-        self.sendet = {'id': eintrag['id'], 'text': text, 'dauer': eintrag['dauer'], 'seit': time.time()}
-        self._neu()
-        ok = self.netz.sende(rahmen)
-        eintrag['status'] = 'gesendet' if ok else 'abgebrochen'
+        threading.Thread(target=erzeuge, daemon=True).start()
+        erste = schlange.get()                           # gesendet wird erst, wenn Ton da ist
+
+        def strom():
+            rahmen, luecke = erste, 0
+            while rahmen is not None:
+                yield from rahmen
+                while True:
+                    try:
+                        rahmen = schlange.get(timeout=0.02)
+                        luecke = 0
+                        break
+                    except queue.Empty:                  # Stimme kommt nicht nach: kurz Stille
+                        luecke += 1
+                        if luecke > 250:
+                            fehler.append(RuntimeError('Sprachausgabe kam nicht nach'))
+                            return
+                        yield self._stille
+
+        ok = False
+        if erste is not None:
+            self.sendet = {'id': eintrag['id'], 'text': text, 'dauer': len(text) / 14, 'seit': time.time()}
+            self._neu()
+            ok = self.netz.sende(strom())
+        halt.set()
+        eintrag['status'] = 'gesendet' if ok and not fehler else 'abgebrochen'
+        if fehler:
+            raise fehler[0]
+
+    def _waerme_vor(self, halt, stimme, tempo):
+        """Waehrend ein Durchgang laeuft, den naechsten schon in den Zwischenspeicher sprechen."""
+        with self.sperre:
+            text = self.sendeliste[0]['text'] if self.sendeliste else ''
+        try:
+            for teil in sprache.stuecke(aussprache(text)):
+                if halt.is_set():
+                    return
+                sprache.sprich_stueck(teil, stimme, tempo, self.neural, SPEICHER)
+        except Exception:
+            pass                                         # nur Vorarbeit – Fehler zeigen sich beim Senden
 
     # ---------------------------------------------------------------- Empfang
     def _pruefe_abo(self):

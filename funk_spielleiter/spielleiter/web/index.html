@@ -8,6 +8,14 @@
 :root {
   --bg: #0b1016; --feld: #121a23; --feld2: #18222d; --rand: #24313f; --text: #dbe4ee; --leise: #8494a6;
   --akzent: #39c5e0; --gruen: #3ddc84; --rot: #f0524f; --gelb: #f2c14e;
+  --auf-akzent: #04222a; --richtig: #3fb950; --richtig-text: #7ee787;
+  color-scheme: dark;
+}
+:root[data-thema="hell"] {
+  --bg: #f3f5f8; --feld: #ffffff; --feld2: #eaeef3; --rand: #cdd5df; --text: #18222d; --leise: #5a6a7c;
+  --akzent: #0b7f98; --gruen: #15803d; --rot: #c8302d; --gelb: #a16207;
+  --auf-akzent: #ffffff; --richtig: #15803d; --richtig-text: #166534;
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, "Helvetica Neue", sans-serif; }
@@ -37,12 +45,12 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .zeile { display: flex; gap: 8px; align-items: end; } .zeile > * { flex: 1; min-width: 0; } .zeile > button { flex: 0 0 auto !important; }
 button { background: var(--feld2); color: var(--text); border: 1px solid var(--rand); border-radius: 6px; padding: 6px 11px; font: inherit; cursor: pointer; white-space: nowrap; }
 button:hover { border-color: var(--akzent); }
-button.haupt { background: var(--akzent); color: #04222a; border-color: var(--akzent); font-weight: 600; }
+button.haupt { background: var(--akzent); color: var(--auf-akzent); border-color: var(--akzent); font-weight: 600; }
 button.gefahr { color: var(--rot); }
 button.klein { padding: 2px 8px; font-size: 12px; }
 button:disabled { opacity: .45; cursor: default; }
 .knoepfe { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-#vorschlaege button.richtig { border-color: #3fb950; box-shadow: 0 0 0 1px #3fb950 inset; color: #7ee787; font-weight: 600; }
+#vorschlaege button.richtig { border-color: var(--richtig); box-shadow: 0 0 0 1px var(--richtig) inset; color: var(--richtig-text); font-weight: 600; }
 #loesung_etappe { margin: 8px 0 0; }
 .hinweis { font-size: 12px; color: var(--leise); margin-top: 8px; }
 .schalter { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 6px 0; color: var(--text); font-size: 14px; }
@@ -76,6 +84,7 @@ button:disabled { opacity: .45; cursor: default; }
   <span class="fuell"></span>
   <label class="schalter" style="margin:0"><input type="checkbox" id="mithoeren" checked> Mithören</label>
   <label class="schalter" style="margin:0" title="Aus: empfangene Funksprüche werden nicht abgespielt, nur die Ansagen des Spiels. Im Verlauf lassen sie sich weiter einzeln anhören."><input type="checkbox" id="rx_hoeren" checked> Empfang hören</label>
+  <button id="thema" class="klein" title="Zwischen hellem und dunklem Farbschema wechseln"></button>
   <button id="sendeschalter" title="Hauptschalter: Solange er aus ist, geht nichts auf den Funk.">Sender aus</button>
 </header>
 <main>
@@ -294,7 +303,10 @@ function zeige(z) {
     const neu = baue(e); neu.dataset.bild = bild;
     if (k) k.replaceWith(neu); else liste.prepend(neu);
     elemente.set(e.id, neu);
-    if (e.clip && e.id > gesehen && !erster && z.ton && $('mithoeren').checked && (e.art !== 'rx' || $('rx_hoeren').checked)) abspielen(e.clip);
+    // Ausgaben entstehen Satz für Satz: jedes neue Stück gleich anhängen
+    const cl = clips(e), schon = angespielt.has(e.id) ? angespielt.get(e.id) : (e.id > gesehen && !erster ? 0 : cl.length);
+    if (z.ton && $('mithoeren').checked && (e.art !== 'rx' || $('rx_hoeren').checked)) cl.slice(schon).forEach(c => abspielen(c));
+    angespielt.set(e.id, cl.length);
   });
   if (z.verlauf.length) gesehen = Math.max(gesehen, z.verlauf[z.verlauf.length - 1].id);
   if (!z.verlauf.length && !liste.children.length) liste.append(el('div', 'leer', 'Noch nichts passiert. Spiel starten oder unten rechts testen.'));
@@ -318,7 +330,7 @@ function baue(e) {
     kopf.append(el('b', '', 'Spiel'), el('span', '', (e.von ? e.von + ': ' : '') + e.befehl));
   }
   if (e.status) { const s = STATUS[e.status] || [e.status, '']; kopf.append(el('span', 'marke ' + s[1], s[0])); }
-  if (e.clip) { const b = el('button', 'klein', '▶ anhören'); b.onclick = () => abspielen(e.clip, true); kopf.append(b); }
+  if (clips(e).length) { const b = el('button', 'klein', '▶ anhören'); b.onclick = () => abspielen(clips(e), true); kopf.append(b); }
   if (e.art === 'rx') {
     k.append(el('div', 'txt', e.text ? '„' + e.text + '“' : (e.status === 'erkenne' ? '' : '(nichts verstanden)')));
     if (['offen', 'kein_befehl', 'verworfen'].includes(e.status)) {
@@ -342,9 +354,11 @@ function kontext() {
   return tonkontext;
 }
 document.addEventListener('pointerdown', kontext, { once: true });   // Browser erlauben Ton erst nach einem Klick
+const angespielt = new Map();                       // Verlaufseintrag -> wie viele Stücke schon in der Abspielliste
+function clips(e) { return e.clips || (e.clip ? [e.clip] : []); }
 function abspielen(clip, sofort) {
-  if (sofort) { abspielliste.length = 0; if (laufend) laufend.stop(); abspielliste.push(clip); spielt = false; }
-  else abspielliste.push(clip);
+  if (sofort) { abspielliste.length = 0; if (laufend) laufend.stop(); spielt = false; }
+  abspielliste.push(...[].concat(clip));
   naechster();
 }
 async function naechster() {
@@ -437,6 +451,17 @@ document.querySelectorAll('main > :first-child section, main > :last-child secti
 });
 
 $('rx_hoeren').checked = localStorage.getItem('rx-hoeren') !== '0';
+
+// ---- Farbschema: gemerkte Wahl, sonst wie das System
+function setze_thema(hell) {
+  document.documentElement.dataset.thema = hell ? 'hell' : 'dunkel';
+  $('thema').textContent = hell ? '☾ Dunkel' : '☀ Hell';
+}
+setze_thema((localStorage.getItem('thema') || (matchMedia('(prefers-color-scheme: light)').matches ? 'hell' : 'dunkel')) === 'hell');
+$('thema').onclick = () => {
+  const hell = document.documentElement.dataset.thema !== 'hell';
+  localStorage.setItem('thema', hell ? 'hell' : 'dunkel'); setze_thema(hell);
+};
 $('rx_hoeren').addEventListener('change', () => localStorage.setItem('rx-hoeren', $('rx_hoeren').checked ? '1' : '0'));
 
 let strom = null;

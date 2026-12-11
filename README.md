@@ -69,6 +69,9 @@ Wie Qwen3 (Ausgabe), Whisper (Eingabe) und der Vocoder (DMR) im Einzelnen arbeit
 - Spielstand speichern und laden, Spielpause
 - Rufzeichen werden im Funkalphabet gesprochen; auf Wunsch beginnt jede Antwort mit dem Rufzeichen
   dessen, der den Befehl gefunkt hat
+- Schnelle Antwort: Die Stimme wird Satz für Satz erzeugt und sofort ausgegeben; schon Gesprochenes
+  kommt aus einem Zwischenspeicher
+- Helles und dunkles Farbschema
 - Empfangsanzeige: was zuletzt vom Master kam und warum es gegebenenfalls verworfen wurde
 - Mithören im Browser, empfangene Funksprüche einzeln stummschaltbar; Seitenpanels einklappbar
 - Test ohne Funk: Mikrofon oder getippter Probesatz durch die ganze Kette

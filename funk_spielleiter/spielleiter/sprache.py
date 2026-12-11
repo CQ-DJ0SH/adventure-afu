@@ -2,6 +2,7 @@
 
 Alles laeuft mit 8 kHz mono int16 – dem Format des DMR-Vocoders.
 """
+import hashlib
 import io
 import json
 import os
@@ -35,10 +36,11 @@ FILTER = 'highpass=f=200,lowpass=f=3400,dynaudnorm=p=0.5:m=8'
 NEURAL = 'Qwen3: '                       # Vorsilbe der Stimmen aus dem Qwen3-TTS-Dienst
 
 
-def sprich(text, stimme='', tempo=165, dienst=None):
-    """Text -> int16-Array (8 kHz), auf Telefonbandbreite gefiltert und ausgesteuert."""
+def _roh(text, stimme, tempo, dienst):
+    """Text -> (int16-Array mit 8 kHz, gefiltert und ausgesteuert; ob die neurale Stimme sprach)."""
     filter_kette = FILTER
-    if stimme.startswith(NEURAL) and dienst and dienst.starte(warte=False):
+    neural = bool(stimme.startswith(NEURAL) and dienst and dienst.starte(warte=False))
+    if neural:
         ton = dienst.sprich(text, stimme[len(NEURAL):])
         # das Modell kennt kein Tempo: gegenueber 165 Woertern/min strecken oder stauchen
         filter_kette = 'atempo=%.2f,%s' % (min(1.3, max(0.8, float(tempo) / 165)), FILTER)
@@ -57,9 +59,69 @@ def sprich(text, stimme='', tempo=165, dienst=None):
     ffmpeg = subprocess.run(['ffmpeg', '-v', 'error', '-i', '-', '-af', filter_kette, '-ar', str(RATE),
                              '-ac', '1', '-f', 's16le', '-'], input=ton, capture_output=True,
                             check=True, timeout=120)
-    pcm = np.frombuffer(ffmpeg.stdout, dtype=np.int16)
+    return np.frombuffer(ffmpeg.stdout, dtype=np.int16), neural
+
+
+def sprich(text, stimme='', tempo=165, dienst=None):
+    """Text -> int16-Array (8 kHz) in einem Stueck, mit Vorlauf."""
     ruhe = np.zeros(RATE // 4, dtype=np.int16)          # Vorlauf: Funkgeraete oeffnen verzoegert
-    return np.concatenate([ruhe, pcm, ruhe[:RATE // 8]])
+    return np.concatenate([ruhe, _roh(text, stimme, tempo, dienst)[0], ruhe[:RATE // 8]])
+
+
+# ---- Stueckweise Ausgabe: Die neurale Stimme rechnet etwa 0,3 s je Sekunde Ton. Statt auf den
+# ganzen Durchgang zu warten, wird Satz fuer Satz erzeugt und der erste sofort ausgegeben.
+SATZGRENZE = re.compile(r'(?<=[.!?…:])\s+|\n+')
+_erzeugen = threading.Lock()                             # ein Stueck nie doppelt berechnen
+
+
+def stuecke(text):
+    """Zerlegt Text in Sprechstuecke (Saetze). Ein langer erster Satz wird an einem Komma geteilt,
+    damit die Ausgabe frueh beginnen kann."""
+    teile = [s.strip() for s in SATZGRENZE.split(text) if s.strip()]
+    if teile and len(teile[0]) > 110:
+        for m in re.finditer(r'(?<=[,;])\s+', teile[0]):
+            if m.start() >= 35 and len(teile[0]) - m.end() >= 20:
+                teile[:1] = [teile[0][:m.start()], teile[0][m.end():]]
+                break
+    return teile
+
+
+def sprich_stueck(text, stimme='', tempo=165, dienst=None, ordner=None):
+    """Ein Sprechstueck als int16-Array. Schon einmal Gesprochenes kommt aus dem Zwischenspeicher
+    (nur neurale Stimmen – die Systemstimme ist ohnehin sofort fertig)."""
+    datei = None
+    if ordner and stimme.startswith(NEURAL):
+        name = hashlib.sha1(('%s|%s|%s' % (stimme, tempo, text)).encode()).hexdigest()
+        datei = os.path.join(ordner, name + '.pcm')
+    with _erzeugen:
+        if datei and os.path.exists(datei):
+            try:
+                os.utime(datei)                          # zuletzt Gebrauchtes bleibt am laengsten
+                with open(datei, 'rb') as f:
+                    return np.frombuffer(f.read(), dtype=np.int16)
+            except OSError:
+                pass
+        pcm, neural = _roh(text, stimme, tempo, dienst)
+        if not neural:                                   # ``say`` endet ohne Pause
+            pcm = np.concatenate([pcm, np.zeros(RATE // 5, dtype=np.int16)])
+        elif datei:
+            try:
+                os.makedirs(ordner, exist_ok=True)
+                with open(datei + '.teil', 'wb') as f:
+                    f.write(pcm.tobytes())
+                os.replace(datei + '.teil', datei)
+                _raeume_auf(ordner)
+            except OSError:
+                pass
+        return pcm
+
+
+def _raeume_auf(ordner, hoechstens=4000):
+    namen = [n for n in os.listdir(ordner) if n.endswith('.pcm')]
+    if len(namen) > hoechstens:
+        namen.sort(key=lambda n: os.path.getmtime(os.path.join(ordner, n)))
+        for n in namen[:len(namen) - hoechstens + 500]:
+            os.remove(os.path.join(ordner, n))
 
 
 class NeuraleStimme:
