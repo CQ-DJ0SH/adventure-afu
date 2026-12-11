@@ -1,4 +1,4 @@
-# Apple II Adventure auf Deutsch – als Funkspiel über DMR
+# Adventure auf Deutsch – als Funkspiel über DMR
 
 Das klassische Höhlen-Abenteuer von Will Crowther und Don Woods (Colossal Cave, 350 Punkte),
 auf Deutsch – und als Gemeinschaftsspiel für eine DMR-Talkgroup: Die Mitspieler sprechen ihre
@@ -32,7 +32,7 @@ Genau dieses Spielprinzip macht es zum Funkspiel tauglich: Es braucht keinen Bil
 Zuhören und kurze, klare Ansagen – also das, was man im Funkbetrieb ohnehin tut. In der Runde
 spielen alle gemeinsam eine Figur; wer eine Idee hat, funkt den nächsten Befehl.
 
-Die Fassung hier ist die vollständige 350-Punkte-Version, wie sie für den Apple II erschien, mit
+Die Fassung hier ist die vollständige 350-Punkte-Version mit
 deutschen Texten. Die englischen Originalwörter funktionieren weiterhin. Mehr zur Geschichte:
 [Wikipedia – Adventure (Computerspiel, 1976)](https://de.wikipedia.org/wiki/Colossal_Cave_Adventure).
 
@@ -40,7 +40,7 @@ deutschen Texten. Die englischen Originalwörter funktionieren weiterhin. Mehr z
 
 | Ordner | Inhalt |
 |---|---|
-| [`adventure_de/`](adventure_de/LIESMICH.md) | Das Spiel selbst: deutsche Python-Fassung des Apple-II-Adventure, auch allein im Terminal spielbar |
+| [`adventure_de/`](adventure_de/LIESMICH.md) | Das Spiel selbst: deutsche Python-Fassung von Adventure, auch allein im Terminal spielbar |
 | [`funk_spielleiter/`](funk_spielleiter/LIESMICH.md) | Spracheingabe und -ausgabe über DMR (BrandMeister) mit Spielleiter-Dashboard im Browser |
 
 ## So läuft ein Funkspruch durch
