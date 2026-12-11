@@ -46,6 +46,7 @@ remembered per language. The setting is stored as `sprache` (`de` or `en`) in
 |---|---|
 | `gamemaster/games/` | exchangeable games; `__init__.py` describes the interface, `number_guessing.py` is the template |
 | `gamemaster/games/adventure.py` | adapter for `../adventure_de` (the original stays unchanged) |
+| `gamemaster/games/field_day.py` | Field Day – a small adventure of our own, easy, German and English |
 | `gamemaster/dmr_network.py` | login and voice packets (Homebrew/MMDVM protocol) |
 | `gamemaster/dmr_frames.py` | building and taking apart DMR voice bursts |
 | `gamemaster/vocoder.py` | AMBE+2 codec (exchangeable, e.g. for a DVSI stick) |
@@ -86,6 +87,15 @@ language is switched, but not like a native speaker.
 Your own voice: put a 5–10 s recording into `voices/<name>.wav` and the text spoken in it into
 `voices/<name>.txt` – after the next start it is in the list. An English recording gives an
 English-sounding voice.
+
+## Field Day – the small adventure
+
+Field day morning on the hill, and the club station is not set up: the hut is locked, and battery,
+antenna cable and microphone are missing. The round finds the parts, connects the antenna at the
+top of the mast and makes the first contact of the day. Six places, six objects, about 20 moves,
+100 points; nobody can die and nothing can be lost for good, and the game gives a hint whenever
+something is missing. Suggestions and the ★ move are computed from the current situation. A good
+warm-up before the big cave.
 
 ## Pausing the game
 

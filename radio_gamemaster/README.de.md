@@ -38,6 +38,7 @@ Durchgang (dann bucht BrandMeister sie dynamisch).
 |---|---|
 | `gamemaster/games/` | austauschbare Spiele; `__init__.py` beschreibt die Schnittstelle, `number_guessing.py` ist die Vorlage |
 | `gamemaster/games/adventure.py` | Adapter für `../adventure_de` (Original bleibt unverändert) |
+| `gamemaster/games/field_day.py` | Fieldday – ein eigenes kleines Adventure, leicht, deutsch und englisch |
 | `gamemaster/dmr_network.py` | Anmeldung und Sprachpakete (Homebrew/MMDVM-Protokoll) |
 | `gamemaster/dmr_frames.py` | DMR-Sprachbursts bauen und zerlegen |
 | `gamemaster/vocoder.py` | AMBE+2-Codec (austauschbar, z. B. gegen einen DVSI-Stick) |
@@ -77,6 +78,15 @@ Sie kommen aus einem lokalen Sprachmodell, das in der eigenen Umgebung `.venv-tt
 
 Eigene Stimme: eine 5–10 s lange Aufnahme als `voices/<name>.wav` ablegen und den darin
 gesprochenen Text als `voices/<name>.txt` – nach dem nächsten Start steht sie in der Auswahl.
+
+## Fieldday – das kleine Adventure
+
+Fieldday-Morgen auf dem Hügel, und die Klubstation ist nicht aufgebaut: Die Hütte ist abgeschlossen,
+Batterie, Antennenkabel und Mikrofon fehlen. Die Runde sucht die Teile zusammen, schließt oben am
+Mast die Antenne an und macht die erste Funkverbindung des Tages. Sechs Orte, sechs Gegenstände,
+etwa 20 Züge, 100 Punkte; niemand kann sterben, nichts geht endgültig verloren, und das Spiel gibt
+einen Hinweis, sobald etwas fehlt. Vorschläge und der ★-Zug werden aus der aktuellen Lage berechnet.
+Gut zum Aufwärmen vor der großen Höhle.
 
 ## Spielpause
 

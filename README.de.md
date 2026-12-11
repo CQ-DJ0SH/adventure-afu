@@ -81,7 +81,9 @@ Wie Qwen3 (Ausgabe), Whisper (Eingabe) und der Vocoder (DMR) im Einzelnen arbeit
 - Empfangsanzeige: was zuletzt vom Master kam und warum es gegebenenfalls verworfen wurde
 - Mithören im Browser, empfangene Funksprüche einzeln stummschaltbar; Seitenpanels einklappbar
 - Test ohne Funk: Mikrofon oder getippter Probesatz durch die ganze Kette
-- Die Spiellogik ist austauschbar (Beispiel: `gamemaster/games/number_guessing.py`)
+- Drei Spiele sind dabei: Adventure, das kleine, leichte **Fieldday** (die Klubstation aufbauen und die
+  erste Funkverbindung machen – etwa 20 Züge, keine Sackgassen) und ein Zahlenraten
+- Die Spiellogik ist austauschbar (Vorlage: `gamemaster/games/number_guessing.py`)
 
 ## Installieren (macOS, Apple Silicon)
 

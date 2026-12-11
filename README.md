@@ -80,7 +80,9 @@ How Qwen3 (output), Whisper (input) and the vocoder (DMR) work in detail is expl
 - Reception indicator: what last arrived from the master and, if so, why it was discarded
 - Monitoring in the browser, received transmissions can be muted separately; side panels fold away
 - Test without radio: microphone or a typed test sentence through the whole chain
-- The game logic is exchangeable (example: `gamemaster/games/number_guessing.py`)
+- Three games are included: Adventure, the small and easy **Field Day** (set up the club station and
+  make the first contact – about 20 moves, no dead ends) and a number guessing game
+- The game logic is exchangeable (template: `gamemaster/games/number_guessing.py`)
 
 ## Installing (macOS, Apple Silicon)
 
