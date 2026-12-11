@@ -100,6 +100,7 @@ SCHRITTE_EN = {'Anmeldung': 'Login', 'Passwort': 'Password', 'Stationsdaten': 'S
 
 # Meldungen mit eingesetzten Werten
 MUSTER_EN = [
+    (re.compile('Sprachdienst: (.*)'), 'Voice service: \\1'),
     (re.compile('Erkennung fehlgeschlagen: (.*)'), 'Recognition failed: \\1'),
     (re.compile('Interner Fehler im Empfang: (.*)'), 'Internal error in reception: \\1'),
     (re.compile('Keine Antwort vom Master \\((.*)\\)'), 'No answer from the master (\\1)'),

@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import tempfile
 import threading
@@ -44,6 +45,19 @@ SCHERZ = ('Albert', 'Bad News', 'Bahh', 'Bells', 'Boing', 'Bubbles', 'Cellos', '
           'Superstar', 'Trinoids', 'Whisper', 'Zarvox', 'Junior', 'Ralph', 'Fred', 'Kathy')
 
 
+def freier_port(wunsch):
+    """Der gewuenschte Port, wenn dort niemand lauscht – sonst ein freier. Ein uebrig gebliebener
+    Hilfsdienst aus einem frueheren Lauf (oder einer anderen Installation) wird so nicht fuer den
+    eigenen gehalten."""
+    try:
+        socket.create_connection(('127.0.0.1', wunsch), timeout=0.5).close()
+    except OSError:
+        return wunsch
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
 FILTER = 'highpass=f=200,lowpass=f=3400,dynaudnorm=p=0.5:m=8'
 NEURAL = 'Qwen3: '                       # Vorsilbe der Stimmen aus dem Qwen3-TTS-Dienst
 
@@ -53,7 +67,12 @@ def _roh(text, stimme, tempo, dienst, sprache='de'):
     filter_kette = FILTER
     neural = bool(stimme.startswith(NEURAL) and dienst and dienst.starte(warte=False))
     if neural:
-        ton = dienst.sprich(text, stimme[len(NEURAL):], sprache)
+        try:
+            ton = dienst.sprich(text, stimme[len(NEURAL):], sprache)
+        except OSError as fehler:                        # Dienst antwortet mit Fehler: Systemstimme
+            dienst.fehler = 'Sprachdienst: %s' % fehler
+            neural = False
+    if neural:
         # das Modell kennt kein Tempo: gegenueber 165 Woertern/min strecken oder stauchen
         filter_kette = 'atempo=%.2f,%s' % (min(1.3, max(0.8, float(tempo) / 165)), FILTER)
     else:
@@ -174,6 +193,7 @@ class NeuraleStimme:
                 if not os.path.exists(self.python):
                     self.fehler = 'Umgebung .venv-tts fehlt'
                     return False
+                self.port = freier_port(self.port)
                 self.prozess = subprocess.Popen(
                     [self.python, os.path.join(self.wurzel, 'gamemaster', 'tts_service.py'), str(self.port)],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -252,6 +272,7 @@ class Erkennung:
         if not self.verfuegbar:
             self.fehler = 'whisper-server oder Modell fehlt'
             return False
+        self.port = freier_port(self.port)
         self.prozess = subprocess.Popen(
             ['whisper-server', '-m', self.modell, '-l', 'de', '--host', '127.0.0.1',
              '--port', str(self.port), '-nt', '-sns'],
