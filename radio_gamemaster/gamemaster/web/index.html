@@ -125,6 +125,7 @@ header select#sprache { width: auto; padding: 3px 6px; font-size: 12px; }
         <option value="hoeren">nur anzeigen</option>
       </select>
       <label class="schalter"><input type="checkbox" id="befehl_ansagen" data-cfg> Befehl mit Rufzeichen wiederholen</label>
+      <label class="schalter" title="Wird in einem Funkspruch kein Befehl erkannt, antwortet der Spielleiter „Das habe ich nicht verstanden“, statt zu schweigen."><input type="checkbox" id="nicht_verstanden" data-cfg> „Nicht verstanden“ ansagen</label>
       <label class="schalter" title="Die Antwort beginnt mit dem Rufzeichen dessen, der den Befehl gefunkt hat – gesprochen im Funkalphabet."><input type="checkbox" id="empfaenger_nennen" data-cfg> Rufzeichen des Empfängers voranstellen</label>
     </section>
     <section>
@@ -242,6 +243,8 @@ const EN = {
    "nur anzeigen": "only show",
    "Befehl mit Rufzeichen wiederholen": "Repeat command with callsign",
    "Die Antwort beginnt mit dem Rufzeichen dessen, der den Befehl gefunkt hat – gesprochen im Funkalphabet.": "The answer starts with the callsign of whoever sent the command – spoken in the phonetic alphabet.",
+   "„Nicht verstanden“ ansagen": "Announce “not understood”",
+   "Wird in einem Funkspruch kein Befehl erkannt, antwortet der Spielleiter „Das habe ich nicht verstanden“, statt zu schweigen.": "If no command is recognised in a transmission, the game master answers “I did not understand that” instead of staying silent.",
    "Rufzeichen des Empfängers voranstellen": "Prefix the recipient’s callsign",
    "Sprachausgabe": "Speech output",
    "Stimme": "Voice",

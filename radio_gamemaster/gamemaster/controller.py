@@ -42,6 +42,7 @@ STANDARD = {
     'schlusswort': 'Bitte kommen.',
     'befehl_ansagen': True,          # "DK1FO: nimm Lampe." vor der Antwort
     'namen_nachschlagen': True,
+    'nicht_verstanden': True,        # auf einen Funkspruch ohne erkennbaren Befehl antworten statt zu schweigen
     'empfaenger_nennen': False,      # "DK1FO, du bist im Brunnenhaus …" – Rufzeichen vor die Antwort
     'vorschlaege': 'haengt',         # ansagen: 'nie' | 'haengt' (wenn es hakt) | 'immer'
     'vorschlaege_anzahl': 4,
@@ -686,9 +687,19 @@ class Spielleiter:
                 eintrag['status'] = 'kein_befehl'
                 # zweimal in Folge nichts Brauchbares gehoert: den Mitspielern auf die Spruenge helfen
                 self.ohne_befehl += 1
-                if text and self.ohne_befehl >= 2 and self.cfg['vorschlaege'] != 'nie' and self.cfg['modus'] == 'auto':
-                    self.ohne_befehl = 0
+                helfen = text and self.ohne_befehl >= 2 and self.cfg['vorschlaege'] != 'nie' and self.cfg['modus'] == 'auto'
+                if text and self.cfg['modus'] == 'auto' and self.cfg.get('nicht_verstanden', True):
+                    antwort = self._('Das habe ich nicht verstanden.')
+                    if self.cfg['empfaenger_nennen'] and RUFZEICHEN.fullmatch(rufzeichen or ''):
+                        antwort = '%s, %s' % (rufzeichen, self._('das habe ich nicht verstanden.'))
+                    if helfen:
+                        antwort += '\n' + self._vorschlagstext()
+                    self.sage(antwort, quelle='spiel')
+                    helfen = False
+                if helfen:
                     self.sage_vorschlaege()
+                if text and self.ohne_befehl >= 2:
+                    self.ohne_befehl = 0
             elif self.cfg['modus'] == 'auto':
                 eintrag['status'] = 'gespielt'
                 self._neu()

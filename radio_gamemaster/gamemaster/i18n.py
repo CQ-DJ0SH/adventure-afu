@@ -42,6 +42,10 @@ EN = {
         'Game resumed.',
     'Die Spielpause ist vorbei, es geht weiter.\n':
         'The pause is over, we continue.\n',
+    'Das habe ich nicht verstanden.':
+        'I did not understand that.',
+    'das habe ich nicht verstanden.':
+        'I did not understand that.',
     'Spiel beendet.':
         'Game ended.',
     'Kein laufendes Spiel – Befehl „%s“ verworfen.':

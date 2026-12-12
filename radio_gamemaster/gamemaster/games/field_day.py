@@ -82,7 +82,8 @@ def _tafel(**gruppen):
 WORTE = {
     'de': _tafel(
         richtung={'n': 'norden nord n', 's': 'süden sueden süd sued s', 'o': 'osten ost o', 'w': 'westen west w',
-                  'hoch': 'hoch rauf hinauf', 'runter': 'runter hinunter hinab herunter'},
+                  'hoch': 'hoch rauf hinauf herauf oben aufwärts aufwaerts empor',
+                  'runter': 'runter hinunter hinab herunter unten abwärts abwaerts'},
         verb={'gehe': 'gehe geh laufe', 'nimm': 'nimm nehme nehmen greife', 'lege': 'lege leg ablegen',
               'schau': 'schau schaue untersuche betrachte umsehen lies', 'oeffne': 'öffne oeffne öffnen hebe',
               'verbinde': 'verbinde verbinden anschließen schließe stecke befestige montiere',

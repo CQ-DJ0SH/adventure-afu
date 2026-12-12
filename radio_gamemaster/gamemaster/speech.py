@@ -253,6 +253,26 @@ ERFUNDEN = ('untertitel', 'amara.org', 'vielen dank fürs zuschauen', 'copyright
             'thank you for watching', 'thanks for watching', 'subtitles by', 'please subscribe', '[music]')
 
 
+def fuer_erkennung(pcm8k):
+    """8-kHz-Aufnahme fuer Whisper aufbereiten: Stille stutzen, aussteuern, sauber auf 16 kHz umrechnen.
+
+    Lange Stille vor dem ersten Wort und die Spiegelfrequenzen einer bloss linearen Verdopplung
+    liessen kurze Funksprueche entgleisen ('Nimm Kabel' -> 'Nimk habi', 'Gehe nach Osten' -> 'Ég gehir nach often').
+    """
+    pcm = np.asarray(pcm8k, dtype=np.float32)
+    betrag = np.abs(pcm)
+    laut = np.where(betrag > 0.03 * betrag.max())[0]
+    rand = RATE // 5                                    # 0,2 s Luft davor und danach
+    pcm = pcm[max(0, laut[0] - rand): laut[-1] + rand]
+    pcm = pcm * (20000.0 / np.abs(pcm).max())
+    # bandbegrenzt verdoppeln: Spektrum oberhalb von 4 kHz bleibt leer
+    spektrum = np.fft.rfft(pcm)
+    breit = np.zeros(len(pcm) + 1, dtype=complex)
+    breit[:len(spektrum)] = spektrum
+    pcm16 = np.fft.irfft(breit, 2 * len(pcm)) * 2
+    return np.clip(pcm16, -32767, 32767).astype(np.int16)
+
+
 class Erkennung:
     """Haelt einen whisper-server mit geladenem Modell bereit (spart 2 s je Durchgang)."""
 
@@ -302,10 +322,7 @@ class Erkennung:
         spitze = float(np.abs(pcm).max()) if len(pcm) else 0.0
         if spitze < 200:
             return ''
-        pcm = pcm * (20000.0 / spitze)
-        # Whisper erwartet 16 kHz: linear verdoppeln genuegt bei Telefonbandbreite
-        x = np.arange(len(pcm) * 2) / 2.0
-        pcm16 = np.interp(x, np.arange(len(pcm)), pcm).astype(np.int16)
+        pcm16 = fuer_erkennung(pcm)
         felder = {'temperature': '0.0', 'response_format': 'json', 'language': sprache, 'prompt': hinweis}
         grenze = uuid.uuid4().hex
         teile = []
@@ -359,6 +376,9 @@ def befehl_aus_funkspruch(text, spiel):
     for wort in roh:
         w = spiel.normalisiere(wort)
         w = aliase.get(w, w)
+        if w.isdigit() and w in vokabular:
+            behalten.append((w, 'wort'))            # die Zahl ist selbst der Befehl (Zahlenraten)
+            continue
         if w.isdigit():
             # Ziffern stecken auch in Rufzeichen: nur direkt nach einem Befehlswort oder allein
             if (behalten and behalten[-1][1] == 'wort') or len(roh) <= 3:

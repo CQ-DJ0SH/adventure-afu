@@ -393,8 +393,10 @@ class Adventure(Spiel):
         return {'plug': 'plugh', 'pluck': 'plugh', 'pluch': 'plugh', 'blug': 'plugh',
                 'xyzzi': 'xyzzy', 'ksyzzy': 'xyzzy', 'exit': 'raus',
                 'nord': 'norden', 'sued': 'sueden', 'ost': 'osten',
-                'hinauf': 'hoch', 'herauf': 'hoch', 'rauf': 'hoch',
-                'hinunter': 'runter', 'hinab': 'runter', 'herunter': 'runter'}
+                'hinauf': 'hoch', 'herauf': 'hoch', 'rauf': 'hoch', 'oben': 'hoch', 'empor': 'hoch',
+                'aufwaerts': 'hoch', 'aufwärts': 'hoch',
+                'hinunter': 'runter', 'hinab': 'runter', 'herunter': 'runter', 'unten': 'runter',
+                'abwaerts': 'runter', 'abwärts': 'runter'}
 
     def erkennungshinweis(self):
         if self.code == 'en':

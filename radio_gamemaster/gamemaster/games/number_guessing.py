@@ -17,17 +17,42 @@ TEXTE = {
            'richtig': '%sCorrect! It was %d. That took %d guesses.',
            'weiter': 'On we go. So far there have been %d guesses.'},
 }
-EINER_EN = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
-            'eleven', 'twelve']
+EINER = ('null eins zwei drei vier fuenf sechs sieben acht neun zehn elf zwoelf dreizehn vierzehn '
+         'fuenfzehn sechzehn siebzehn achtzehn neunzehn').split()
+ZEHNER = 'zwanzig dreissig vierzig fuenfzig sechzig siebzig achtzig neunzig'.split()
+VOR_UND = {'ein': 1, 'eins': 1, 'zwei': 2, 'drei': 3, 'vier': 4, 'fuenf': 5, 'sechs': 6, 'sieben': 7,
+           'acht': 8, 'neun': 9}
+EINER_EN = ('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen '
+            'sixteen seventeen eighteen nineteen').split()
+ZEHNER_EN = 'twenty thirty forty fifty sixty seventy eighty ninety'.split()
 
-EINER = ['null', 'eins', 'zwei', 'drei', 'vier', 'fuenf', 'sechs', 'sieben', 'acht', 'neun', 'zehn',
-         'elf', 'zwoelf']
+
+def zahl_aus_wort(wort, englisch=False):
+    """'fuenfzig' -> 50, 'siebenundneunzig' -> 97, 'hundert' -> 100; None = kein Zahlwort."""
+    if englisch:
+        if wort in EINER_EN:
+            return EINER_EN.index(wort)
+        if wort in ZEHNER_EN:
+            return 20 + 10 * ZEHNER_EN.index(wort)
+        return 100 if wort in ('hundred', 'onehundred') else None
+    if wort in EINER:
+        return EINER.index(wort)
+    if wort in ('ein', 'eine'):
+        return None                                 # Artikel, keine Zahl
+    if wort in ZEHNER:
+        return 20 + 10 * ZEHNER.index(wort)
+    if wort in ('hundert', 'einhundert'):
+        return 100
+    vorn, und, hinten = wort.partition('und')
+    if und and vorn in VOR_UND and hinten in ZEHNER:
+        return VOR_UND[vorn] + 20 + 10 * ZEHNER.index(hinten)
+    return None
 
 
 class Zahlenraten(Spiel):
     def __init__(self, sprache='de'):
         self.t = TEXTE.get(sprache, TEXTE['de'])
-        self.einer = EINER_EN if sprache == 'en' else EINER
+        self.englisch = sprache == 'en'
 
     def start(self):
         self.zahl = random.randint(1, 100)
@@ -39,8 +64,18 @@ class Zahlenraten(Spiel):
         zahlen = [int(w) for w in text.split() if w.isdigit()]
         if not zahlen:
             return self.t['zahl']
+        # getrennt erkannte Zahlwoerter zusammenziehen: 'ninety seven'
+        i = 0
+        while i < len(zahlen) - 1:
+            a, b = zahlen[i], zahlen[i + 1]
+            if 20 <= a <= 90 and a % 10 == 0 and 0 < b < 10 and self.englisch:
+                zahlen[i:i + 2] = [a + b]
+            i += 1
+        # die letzte Zahl zaehlt: davor steht oft das buchstabierte Rufzeichen ('Delta Kilo eins ...')
+        tipp = zahlen[-1]
+        if not 1 <= tipp <= 100:
+            return self.t['zahl']
         self.versuche += 1
-        tipp = zahlen[0]
         wer = (spieler + ', ') if spieler else ''
         if tipp < self.zahl:
             return self.t['klein'] % (wer, tipp)
@@ -57,8 +92,9 @@ class Zahlenraten(Spiel):
         return self.t['weiter'] % self.versuche
 
     def normalisiere(self, wort):
-        wort = wort.lower().replace('ü', 'ue').replace('ö', 'oe')
-        return str(self.einer.index(wort)) if wort in self.einer else wort
+        wort = wort.lower().replace('ü', 'ue').replace('ö', 'oe').replace('ß', 'ss')
+        zahl = zahl_aus_wort(wort, self.englisch)
+        return wort if zahl is None else str(zahl)
 
     def vokabular(self):
         return {str(n) for n in range(1, 101)}
