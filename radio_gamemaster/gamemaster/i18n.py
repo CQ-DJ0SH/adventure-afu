@@ -160,4 +160,24 @@ def aussprache(text, sprache='de'):
     """Rufzeichen im Text durch das Funkalphabet ersetzen: 'DK1FO, 50 ist zu klein' ->
     'Delta Kilo Eins Foxtrott Oscar, 50 ist zu klein'. Sonst liest die Stimme sie als Wort."""
     t = tafel(sprache)
-    return RUFZEICHEN.sub(lambda m: ' '.join(t[z] for z in m.group(0)), text)
+    text = RUFZEICHEN.sub(lambda m: ' '.join(t[z] for z in m.group(0)), text)
+    if sprache == 'en':
+        # Die geklonten Stimmen lesen Ziffern sonst deutsch ("null of 100"): Zahlen als englische Woerter
+        text = re.sub(r'(?<![\w.,])\d{1,6}(?![\w]|[.,]\d)', lambda m: zahlwort_en(int(m.group(0))), text)
+    return text
+
+
+_EINER_EN = ('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen '
+             'sixteen seventeen eighteen nineteen').split()
+_ZEHNER_EN = 'twenty thirty forty fifty sixty seventy eighty ninety'.split()
+
+
+def zahlwort_en(n):
+    """350 -> 'three hundred and fifty' (0 bis 999 999)."""
+    if n < 20:
+        return _EINER_EN[n]
+    if n < 100:
+        return _ZEHNER_EN[n // 10 - 2] + ('-' + _EINER_EN[n % 10] if n % 10 else '')
+    if n < 1000:
+        return _EINER_EN[n // 100] + ' hundred' + (' and ' + zahlwort_en(n % 100) if n % 100 else '')
+    return zahlwort_en(n // 1000) + ' thousand' + ((' and ' if n % 1000 < 100 else ' ') + zahlwort_en(n % 1000) if n % 1000 else '')
