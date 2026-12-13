@@ -225,7 +225,7 @@ dann von Whisper mitgeschrieben – sie kamen wortgenau wieder heraus.
 | Anmeldung am echten BrandMeister-Master | geprüft |
 | SvxReflector: Anmeldung, Opus-Sprache in beide Richtungen | nur gegen einen nachgebauten Reflector geprüft, nicht an einem echten |
 | EchoLink direkt: Verzeichnis, Verbindung, GSM-Sprache in beide Richtungen, Proxy | gegen Nachbauten geprüft; GSM-Rahmen mit ffmpeg gegengeprüft; Echo über `*ECHOTEST*` im echten Netz am 13.12.2026; Relais und Proxy noch offen |
-| Funkgerät über tmv71-remote: Zustand, Sendetaste, WebRTC-Ton in beide Richtungen | nur gegen eine nachgebaute Fernsteuerung geprüft, nicht mit dem echten Funkgerät |
+| Funkgerät über tmv71-remote: Zustand, Sendetaste, WebRTC-Ton in beide Richtungen | gegen eine nachgebaute Fernsteuerung geprüft; Verbindung zum echten TM-V71 am 13.12.2026 ausprobiert |
 | Kette Ausgabe → Vocoder → Rahmen → Whisper | im Selbsttest geprüft |
 | Empfang und Senden im Funkbetrieb (Testgruppe 4711, Gegenstelle HamTalk) | geprüft am 10.12.2026 |
 | Spielabend mit mehreren Teilnehmern | noch offen |

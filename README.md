@@ -154,9 +154,10 @@ games are in [`radio_gamemaster/README.md`](radio_gamemaster/README.md).
   real EchoLink network (13 Dec 2026): login, connection to the test server `*ECHOTEST*`, and an
   announcement that came back as echo and was recognised. Not yet tried with a repeater or through
   a proxy.
-- Radio (tmv71-remote): tested only against a stand-in remote control written from the
-  tmv71-remote source – status, PTT, audio both ways over WebRTC, spoken commands and answers,
-  abort, lost connection. Not yet tried with the real radio.
+- Radio (tmv71-remote): tested against a stand-in remote control written from the tmv71-remote
+  source – status, PTT, audio both ways over WebRTC, spoken commands and answers, abort, lost
+  connection. With the real Kenwood TM-V71 (13 Dec 2026): the connection works and was tried
+  out by the author.
 - Still open: a game evening with several participants.
 
 ## Notes

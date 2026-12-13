@@ -157,10 +157,10 @@ Einzelheiten, der Ablauf für den Funkabend und das Anschließen eigener Spiele 
   Im echten EchoLink-Netz (13.12.2026): Anmeldung, Verbindung zum Testserver `*ECHOTEST*` und eine
   Ansage, die als Echo zurückkam und erkannt wurde. Mit einem Relais und über einen Proxy noch
   nicht ausprobiert.
-- Funkgerät (tmv71-remote): nur gegen eine nach dem Quelltext von tmv71-remote nachgebaute
+- Funkgerät (tmv71-remote): gegen eine nach dem Quelltext von tmv71-remote nachgebaute
   Fernsteuerung geprüft – Zustand, Sendetaste, Ton in beide Richtungen über WebRTC, gesprochene
-  Befehle und Antworten, Abbruch, Verbindungsabriss. Mit dem echten Funkgerät noch nicht
-  ausprobiert.
+  Befehle und Antworten, Abbruch, Verbindungsabriss. Mit dem echten Kenwood TM-V71
+  (13.12.2026): Die Verbindung klappt und wurde vom Autor ausprobiert.
 - Noch offen: ein Spielabend mit mehreren Teilnehmern in der Talkgroup 2621.
 
 ## Hinweise

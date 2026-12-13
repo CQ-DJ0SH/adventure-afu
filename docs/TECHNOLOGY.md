@@ -223,7 +223,7 @@ Whisper – they came out word for word.
 | Login at the real BrandMeister master | tested |
 | SvxReflector: login, Opus voice both ways | tested against a stand-in reflector only, not at a real one |
 | EchoLink direct: directory, connection, GSM voice both ways, proxy | tested against stand-ins; GSM frames cross-checked with ffmpeg; echo via `*ECHOTEST*` in the real network on 13 Dec 2026; repeater and proxy still open |
-| Radio via tmv71-remote: status, PTT, WebRTC audio both ways | tested against a stand-in remote control only, not with the real radio |
+| Radio via tmv71-remote: status, PTT, WebRTC audio both ways | tested against a stand-in remote control; connection to the real TM-V71 tried on 13 Dec 2026 |
 | Chain output → vocoder → frames → Whisper | tested in self-test (German and English) |
 | Reception and transmission on the air (test group 4711, remote station HamTalk), German | tested on 10 Dec 2026 |
 | English on the air | still open |
