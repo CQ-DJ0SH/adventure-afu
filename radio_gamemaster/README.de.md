@@ -136,6 +136,7 @@ Gut zu wissen:
 | `gamemaster/games/` | austauschbare Spiele; `__init__.py` beschreibt die Schnittstelle, `number_guessing.py` ist die Vorlage |
 | `gamemaster/games/adventure.py` | Adapter für `../adventure_de` (Original bleibt unverändert) |
 | `gamemaster/games/field_day.py` | Fieldday – ein eigenes kleines Adventure, leicht, deutsch und englisch |
+| `gamemaster/games/fox_hunt.py` | Fuchsjagd – versteckte Sender anpeilen, leicht, deutsch und englisch |
 | `gamemaster/dmr_network.py` | Anmeldung und Sprachpakete (Homebrew/MMDVM-Protokoll) |
 | `gamemaster/svx_network.py` | Anmeldung am SvxReflector und Opus-Sprachpakete (SvxLink/EchoLink) |
 | `gamemaster/echolink_network.py` | EchoLink-Station: Anmeldung am Verzeichnis, Verbindung, GSM-Sprachpakete, Proxy |
@@ -190,6 +191,17 @@ ist, dem brennt die Endstufe durch – ein Ersatzgerät gibt es nicht, der Field
 Gerät warnt davor, sobald es eingeschaltet ist, und die Vorschläge bieten diesen Ruf nie an.
 Vorschläge und der ★-Zug werden aus der aktuellen Lage berechnet. Gut zum Aufwärmen vor der
 großen Höhle.
+
+## Fuchsjagd – das Peilspiel
+
+In einem Wald aus vier mal vier Orten sind drei kleine Sender versteckt, die „Füchse“. Die Runde
+hat einen Peilempfänger: **peile** sagt, aus welcher Richtung der nächste Fuchs sendet und wie
+stark (S 2 weit weg, S 9 genau hier), **suche** sucht an Ort und Stelle nach dem Sender. Die Füchse
+werden nacheinander gefunden; danach führt die Zielbake zurück zum Start. Alles kostet Zeit – vier
+Minuten je Schritt, eine je Peilung, drei je Suche –, und nach zwei Stunden ist Zielschluss: Das
+ist der einzige Weg zu verlieren. Die Verstecke werden bei jedem Spiel neu ausgelost, aber immer
+so, dass die Zeit gut reicht (der direkte Weg braucht höchstens 80 Minuten). Etwa 15 Züge,
+100 Punkte. Befehle: Norden, Süden, Osten, Westen, peile, suche, Karte, Zeit.
 
 ## Spielpause
 

@@ -137,6 +137,7 @@ Good to know:
 | `gamemaster/games/` | exchangeable games; `__init__.py` describes the interface, `number_guessing.py` is the template |
 | `gamemaster/games/adventure.py` | adapter for `../adventure_de` (the original stays unchanged) |
 | `gamemaster/games/field_day.py` | Field Day – a small adventure of our own, easy, German and English |
+| `gamemaster/games/fox_hunt.py` | Fox Hunt – direction finding for hidden transmitters, easy, German and English |
 | `gamemaster/dmr_network.py` | login and voice packets (Homebrew/MMDVM protocol) |
 | `gamemaster/svx_network.py` | SvxReflector login and Opus voice packets (SvxLink/EchoLink) |
 | `gamemaster/echolink_network.py` | EchoLink station: directory login, connection, GSM voice packets, proxy |
@@ -191,6 +192,17 @@ lose: whoever calls CQ with the radio switched on before the antenna cable is co
 out the power amplifier – there is no spare radio, and the field day is over. The radio warns
 about it when it is switched on, and the suggestions never offer that call. Suggestions and the
 ★ move are computed from the current situation. A good warm-up before the big cave.
+
+## Fox Hunt – the direction-finding game
+
+Three small transmitters, the "foxes", are hidden in a forest of four by four places. The round
+has a direction finder: **bearing** tells from which direction the next fox transmits and how
+strong it is (S 2 far away, S 9 right here), **search** looks for the transmitter on the spot. The
+foxes are found one after another; then the finish beacon leads back to the start. Everything
+costs time – four minutes per step, one per bearing, three per search – and after two hours the
+finish closes: that is the only way to lose. The hiding places are drawn anew for every game, but
+always so that the time is plenty (the direct way needs at most 80 minutes). About 15 moves,
+100 points. Commands: north, south, east, west, bearing, search, map, time.
 
 ## Pausing the game
 
