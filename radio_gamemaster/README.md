@@ -186,9 +186,11 @@ English-sounding voice.
 Field day morning on the hill, and the club station is not set up: the hut is locked, and battery,
 antenna cable and microphone are missing. The round finds the parts, connects the antenna at the
 top of the mast and makes the first contact of the day. Six places, six objects, about 20 moves,
-100 points; nobody can die and nothing can be lost for good, and the game gives a hint whenever
-something is missing. Suggestions and the ★ move are computed from the current situation. A good
-warm-up before the big cave.
+100 points, and the game gives a hint whenever something is missing. There is exactly one way to
+lose: whoever calls CQ with the radio switched on before the antenna cable is connected burns
+out the power amplifier – there is no spare radio, and the field day is over. The radio warns
+about it when it is switched on, and the suggestions never offer that call. Suggestions and the
+★ move are computed from the current situation. A good warm-up before the big cave.
 
 ## Pausing the game
 

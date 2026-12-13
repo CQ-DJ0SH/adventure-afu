@@ -3,7 +3,9 @@
 Die Klubstation auf dem Huegel ist noch nicht aufgebaut: Batterie, Antennenkabel und Mikrofon
 fehlen, die Huette ist abgeschlossen. Ziel ist die erste Funkverbindung des Tages.
 
-Sechs Orte, sechs Gegenstaende, kein Tod, keine Sackgasse. Das Spiel kennt Deutsch und
+Sechs Orte, sechs Gegenstaende und genau ein Weg zu scheitern: Wer bei eingeschaltetem Geraet
+CQ ruft, bevor das Antennenkabel dran ist, dem brennt die Endstufe durch – ein Ersatzgeraet
+gibt es nicht, das Spiel ist verloren. Das Geraet warnt vorher. Das Spiel kennt Deutsch und
 Englisch; der Spielstand ist von der Sprache unabhaengig. Vorschlaege und der Loesungsweg
 werden aus der aktuellen Lage berechnet.
 """
@@ -182,8 +184,16 @@ TEXTE = {
     'ruf_aus': ('Das Funkgerät ist aus. Schalte es zuerst ein.', 'The radio is off. Switch it on first.'),
     'ruf_ohne_mikro': ('Du hast kein Mikrofon angeschlossen. Schau doch mal in die Schublade.',
                        'No microphone is connected. Have a look in the drawer.'),
-    'ruf_ohne_antenne': ('Du rufst CQ, aber es kommt nur Rauschen. Die Antenne ist noch nicht angeschlossen.',
-                         'You call CQ, but there is only noise. The antenna is not connected yet.'),
+    'ohne_antenne_an': ('Achtung: Das Antennenkabel ist noch nicht angeschlossen.',
+                        'Careful: the antenna cable is not connected yet.'),
+    'durchgebrannt': ('Du drückst die Sendetaste und rufst CQ Fieldday. Aber das Antennenkabel ist noch nicht angeschlossen: '
+                      'Die ganze Sendeleistung läuft zurück ins Gerät. Es knistert, es riecht verbrannt, dann wird die '
+                      'Anzeige dunkel. Die Endstufe ist durchgebrannt, und ein Ersatzgerät gibt es leider nicht. '
+                      'Der Fieldday ist für heute vorbei, du hast verloren. %s',
+                      'You press the transmit key and call CQ field day. But the antenna cable is not connected yet: '
+                      'all the transmit power runs back into the radio. It crackles, it smells of burning, then the '
+                      'display goes dark. The power amplifier has burnt out, and sadly there is no spare radio. '
+                      'The field day is over for today, you have lost. %s'),
     'ruf_draussen': ('Du rufst laut CQ über die Wiese. Nur eine Krähe antwortet. Dafür brauchst du das Funkgerät.',
                      'You shout CQ across the meadow. Only a crow answers. You need the radio for that.'),
     'gewonnen': ('Du rufst CQ Fieldday. Es knackt, dann antwortet klar und deutlich eine Station aus Norwegen: '
@@ -277,7 +287,7 @@ class Fieldday(Spiel):
 
     def _geraet_stand(self):
         if 'an' in self.flaggen:
-            return self.t('laeuft')
+            return self.t('laeuft') + ('' if 'antenne' in self.flaggen else ' ' + self.t('ohne_antenne_an'))
         fehlt = [self.t(k) for k, f in (('fehlt_strom', 'strom'), ('fehlt_mikro', 'mikro'), ('fehlt_antenne', 'antenne'))
                  if f not in self.flaggen]
         return ' '.join(fehlt) if fehlt else self.t('bereit')
@@ -303,7 +313,7 @@ class Fieldday(Spiel):
         if verb == 'benutze':                       # "benutze X" auf die passende Handlung abbilden
             verb = {'schluessel': 'oeffne', 'tuer': 'oeffne', 'leiter': 'klettere', 'mast': 'klettere',
                     'batterie': 'verbinde', 'kabel': 'verbinde', 'mikrofon': 'verbinde', 'kaffee': 'trinke',
-                    'funkgeraet': 'rufe' if 'an' in self.flaggen else 'schalte', 'kofferraum': 'oeffne',
+                    'funkgeraet': ('rufe' if 'antenne' in self.flaggen else 'schau') if 'an' in self.flaggen else 'schalte', 'kofferraum': 'oeffne',
                     'topf': 'schau', 'schublade': 'oeffne', 'cq': 'rufe'}.get(ding)
             if ding == 'schluessel':
                 ding = 'tuer'
@@ -468,7 +478,7 @@ class Fieldday(Spiel):
         if 'strom' not in self.flaggen:
             return self.t('ohne_strom')
         self._setze('an')
-        return self.t('eingeschaltet')
+        return self.t('eingeschaltet') + ('' if 'antenne' in self.flaggen else ' ' + self.t('ohne_antenne_an'))
 
     def _tu_rufe(self, ding):
         if self.ort != 'huette':
@@ -477,8 +487,10 @@ class Fieldday(Spiel):
             return self.t('ruf_aus') if 'strom' in self.flaggen else self.t('ohne_strom')
         if 'mikro' not in self.flaggen:
             return self.t('ruf_ohne_mikro')
-        if 'antenne' not in self.flaggen:
-            return self.t('ruf_ohne_antenne')
+        if 'antenne' not in self.flaggen:               # Senden ohne Antenne: die Endstufe brennt durch
+            self.flaggen.add('durchgebrannt')
+            self.beendet = True
+            return self.t('durchgebrannt') % (self.t('punkte') % self.punkte)
         self._setze('qso')
         self.beendet = True
         return self.t('gewonnen') % (self.t('punkte') % self.punkte)
@@ -570,7 +582,7 @@ class Fieldday(Spiel):
             liste += [('verbinde', d) for d in ('batterie', 'mikrofon') if self._hat(d)]
             if 'strom' in f and 'an' not in f:
                 liste.append(('schalte', 'funkgeraet'))
-            if 'an' in f:
+            if 'an' in f and 'antenne' in f:           # ohne Antenne waere der Vorschlag eine Falle
                 liste.append(('rufe', 'cq'))
         if self.ort == 'spitze' and self._hat('kabel'):
             liste.append(('verbinde', 'kabel'))

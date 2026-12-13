@@ -184,9 +184,12 @@ gesprochenen Text als `voices/<name>.txt` – nach dem nächsten Start steht sie
 Fieldday-Morgen auf dem Hügel, und die Klubstation ist nicht aufgebaut: Die Hütte ist abgeschlossen,
 Batterie, Antennenkabel und Mikrofon fehlen. Die Runde sucht die Teile zusammen, schließt oben am
 Mast die Antenne an und macht die erste Funkverbindung des Tages. Sechs Orte, sechs Gegenstände,
-etwa 20 Züge, 100 Punkte; niemand kann sterben, nichts geht endgültig verloren, und das Spiel gibt
-einen Hinweis, sobald etwas fehlt. Vorschläge und der ★-Zug werden aus der aktuellen Lage berechnet.
-Gut zum Aufwärmen vor der großen Höhle.
+etwa 20 Züge, 100 Punkte, und das Spiel gibt einen Hinweis, sobald etwas fehlt. Es gibt genau einen
+Weg zu verlieren: Wer bei eingeschaltetem Funkgerät CQ ruft, bevor das Antennenkabel angeschlossen
+ist, dem brennt die Endstufe durch – ein Ersatzgerät gibt es nicht, der Fieldday ist vorbei. Das
+Gerät warnt davor, sobald es eingeschaltet ist, und die Vorschläge bieten diesen Ruf nie an.
+Vorschläge und der ★-Zug werden aus der aktuellen Lage berechnet. Gut zum Aufwärmen vor der
+großen Höhle.
 
 ## Spielpause
 

@@ -103,7 +103,7 @@ How Qwen3 (output), Whisper (input), the vocoder (DMR) and the other three ways 
 - Monitoring in the browser, received transmissions can be muted separately; side panels fold away
 - Test without radio: microphone or a typed test sentence through the whole chain
 - Three games are included: Adventure, the small and easy **Field Day** (set up the club station and
-  make the first contact – about 20 moves, no dead ends) and a number guessing game
+  make the first contact – about 20 moves, one way to fail) and a number guessing game
 - The game logic is exchangeable (template: `gamemaster/games/number_guessing.py`)
 
 ## Installing (macOS, Apple Silicon)

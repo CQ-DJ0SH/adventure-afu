@@ -105,7 +105,7 @@ Wie Qwen3 (Ausgabe), Whisper (Eingabe), der Vocoder (DMR) und die drei anderen W
 - Mithören im Browser, empfangene Funksprüche einzeln stummschaltbar; Seitenpanels einklappbar
 - Test ohne Funk: Mikrofon oder getippter Probesatz durch die ganze Kette
 - Drei Spiele sind dabei: Adventure, das kleine, leichte **Fieldday** (die Klubstation aufbauen und die
-  erste Funkverbindung machen – etwa 20 Züge, keine Sackgassen) und ein Zahlenraten
+  erste Funkverbindung machen – etwa 20 Züge, ein Weg zu scheitern) und ein Zahlenraten
 - Die Spiellogik ist austauschbar (Vorlage: `gamemaster/games/number_guessing.py`)
 
 ## Installieren (macOS, Apple Silicon)
