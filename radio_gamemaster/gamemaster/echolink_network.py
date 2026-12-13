@@ -68,7 +68,7 @@ class GsmCodec:
         self.verfuegbar = self.lib is not None
         self.stille = self.kodiere(np.zeros(RAHMEN, dtype=np.int16))[0] if self.verfuegbar else b''
 
-    def kodiere(self, pcm):
+    def kodiere(self, pcm, rate=None):
         """int16-Array (8 kHz) -> Liste von 33-Byte-Rahmen."""
         if not self.verfuegbar:
             raise RuntimeError('GSM-Bibliothek fehlt (brew install libgsm)')

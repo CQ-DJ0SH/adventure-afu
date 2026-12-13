@@ -99,8 +99,9 @@ Knoten an (Reflector-Protokoll Version 2):
    einen Durchgang
 
 Wer spricht, kommt über TCP (`MsgTalkerStart`/`MsgTalkerStop`) und nennt den *Knoten*.
-Opus-Pakete hängen nicht von der Abtastrate ab: Das Programm kodiert und dekodiert mit 8 kHz,
-SvxLink rechnet mit 16 kHz – umgerechnet werden muss nichts. EchoLink-Teilnehmer spielen über
+Opus-Pakete hängen nicht von der Abtastrate ab: Das Programm sendet wie SvxLink selbst mit
+16 kHz (Sprache bis 7 kHz) und dekodiert den Empfang direkt nach 8 kHz, mehr braucht die
+Erkennung nicht – umgerechnet werden muss nichts. EchoLink-Teilnehmer spielen über
 einen SvxLink-Knoten mit EchoLink-Modul in derselben Sprechgruppe mit.
 
 ### Und ein dritter: EchoLink direkt
@@ -128,8 +129,8 @@ eine Browser-Fernsteuerung für das Kenwood TM-V71 an einem Raspberry Pi, so wie
 Browserfenster es tut:
 
 1. **Ton** über WebRTC: `POST /api/webrtc/offer` tauscht Angebot und Antwort (ohne Trickle-ICE);
-   Opus läuft in beide Richtungen. Die Bibliothek ist `aiortc`; das Programm gibt ihr 8-kHz-PCM
-   in 20-ms-Stücken und rechnet den Empfang auf 8 kHz um.
+   Opus läuft in beide Richtungen. Die Bibliothek ist `aiortc`; das Programm gibt ihr 16-kHz-PCM
+   in 20-ms-Stücken (Sprache bis 7 kHz) und rechnet den Empfang auf 8 kHz um.
 2. **Sendetaste**: `POST /api/ptt` mit `transmit` und einer Kennung des Fensters. tmv71-remote
    lässt nur den Ton des Fensters durch, das die Taste gedrückt hat, und nur solange sie
    gedrückt ist.
@@ -211,7 +212,7 @@ Ton deshalb durch `ffmpeg`:
 | Hochpass 200 Hz | Brummen und Tiefbass entfernen, die der Codec nicht abbilden kann |
 | Tiefpass 3400 Hz | Telefonbandbreite – darüber überträgt DMR nichts |
 | Dynamik angleichen | leise und laute Stellen annähern, damit nichts im Codec untergeht |
-| Abtastrate 8 kHz | das Format, das der Vocoder erwartet |
+| Abtastrate 8 kHz | das Format, das der Vocoder erwartet (DMR, und GSM bei EchoLink); SvxLink und das FM-Funkgerät bekommen 16 kHz |
 
 Die Probe aufs Exempel: Testsätze wurden gesprochen, durch den Vocoder und zurück geschickt und
 dann von Whisper mitgeschrieben – sie kamen wortgenau wieder heraus.

@@ -44,7 +44,8 @@ Gut zu wissen:
 - Der Reflector sagt nur, welcher *Knoten* spricht. Im Verlauf und in den Antworten steht darum
   das Rufzeichen des Knotens, nicht das des einzelnen EchoLink- oder Funkteilnehmers dahinter.
 - Der Ton läuft über Opus (braucht `brew install opus`; das Installationsprogramm erledigt das).
-  Die Sprache bleibt schmalbandig (8 kHz) wie bei DMR.
+  Gesendet wird breitbandiger als bei DMR: 16 kHz Abtastrate, Sprache bis 7 kHz. Was ein Hörer
+  davon hat, hängt von seinem Knoten ab – ein FM-Relais dahinter schneidet bei etwa 3 kHz ab.
 - Das Programm spricht das Reflector-Protokoll Version 2 (Anmeldung mit Schlüssel). Aktuelle
   Reflectoren nehmen das weiterhin an; ein Reflector, der auf Zertifikaten besteht (nur
   Version 3), geht nicht.

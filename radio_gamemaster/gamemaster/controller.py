@@ -634,6 +634,7 @@ class Spielleiter:
         teile = sprache.stuecke(aussprache(text, code))
         stimme, tempo = self.cfg['stimme'], self.cfg['tempo']
         netz, codec = self.netz, self.codec            # ein Netzwechsel trifft erst den naechsten Durchgang
+        rate = getattr(codec, 'rate', sprache.RATE)    # Opus und das Funkgeraet tragen mehr als 8 kHz
         eintrag = self._eintrag('tx', text=text, clips=[], dauer=0.0,
                                 status='sendet' if funk else 'lokal', quelle=auftrag['quelle'])
         schlange, halt, fehler = queue.Queue(), threading.Event(), []
@@ -643,13 +644,15 @@ class Spielleiter:
                 for nr, teil in enumerate(teile):
                     if halt.is_set():
                         return
-                    pcm = sprache.sprich_stueck(teil, stimme, tempo, self.neural, SPEICHER, code)
+                    pcm = sprache.sprich_stueck(teil, stimme, tempo, self.neural, SPEICHER, code, rate)
                     if nr == 0:                          # Vorlauf: Funkgeraete oeffnen verzoegert
-                        pcm = np.concatenate([np.zeros(sprache.RATE // 4, dtype=np.int16), pcm])
+                        pcm = np.concatenate([np.zeros(rate // 4, dtype=np.int16), pcm])
                     rahmen = codec.kodiere(pcm)
-                    # Mithoer-Clip: genau das, was ein Funkgeraet aus den Rahmen macht
+                    # Mithoer-Clip: genau das, was ein Funkgeraet aus den Rahmen macht. Bei den
+                    # breitbandigen Wegen ist das praktisch der Ton selbst.
                     clip = 'c%d_%d' % (auftrag['id'], nr)
-                    self.clips[clip] = sprache.wav_bytes(vocoder.dekodiere_alle(codec, rahmen))
+                    self.clips[clip] = (sprache.wav_bytes(pcm, rate) if rate != sprache.RATE
+                                        else sprache.wav_bytes(vocoder.dekodiere_alle(codec, rahmen)))
                     eintrag['clips'].append(clip)
                     eintrag['dauer'] += len(rahmen) * 0.02
                     schlange.put(rahmen)
@@ -659,7 +662,7 @@ class Spielleiter:
             finally:
                 schlange.put(None)
             if funk:
-                self._waerme_vor(halt, stimme, tempo, code)
+                self._waerme_vor(halt, stimme, tempo, code, rate)
 
         if not funk:
             erzeuge()
@@ -700,7 +703,7 @@ class Spielleiter:
         if fehler:
             raise fehler[0]
 
-    def _waerme_vor(self, halt, stimme, tempo, code):
+    def _waerme_vor(self, halt, stimme, tempo, code, rate=sprache.RATE):
         """Waehrend ein Durchgang laeuft, den naechsten schon in den Zwischenspeicher sprechen."""
         with self.sperre:
             text = self.sendeliste[0]['text'] if self.sendeliste else ''
@@ -708,7 +711,7 @@ class Spielleiter:
             for teil in sprache.stuecke(aussprache(text, code)):
                 if halt.is_set():
                     return
-                sprache.sprich_stueck(teil, stimme, tempo, self.neural, SPEICHER, code)
+                sprache.sprich_stueck(teil, stimme, tempo, self.neural, SPEICHER, code, rate)
         except Exception:
             pass                                         # nur Vorarbeit – Fehler zeigen sich beim Senden
 
@@ -779,7 +782,7 @@ class Spielleiter:
     def lokaler_funkspruch(self, pcm, absender='LOKAL'):
         """Test ohne Funk: Mikrofon-Aufnahme laeuft durch Vocoder und DMR-Rahmen wie ein echter Durchgang."""
         if self.cfg['netz'] != 'dmr' and self.codec.verfuegbar:     # hier: durch Opus oder GSM statt durch DMR
-            self._rx_schlange.put((absender, vocoder.dekodiere_alle(self.codec, self.codec.kodiere(pcm))))
+            self._rx_schlange.put((absender, vocoder.dekodiere_alle(self.codec, self.codec.kodiere(pcm, sprache.RATE))))
             return
         rahmen = self.vocoder.kodiere(pcm)
         dekoder = self.vocoder.neuer_dekoder()

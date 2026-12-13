@@ -98,8 +98,9 @@ Switched to **SvxReflector**, the program does not use the vocoder or DMR frames
 4. UDP on the same port: one **Opus** frame of 20 ms per packet; `MsgUdpFlushSamples` ends an over
 
 Who is talking comes over TCP (`MsgTalkerStart`/`MsgTalkerStop`) and names the *node*. Opus
-packets do not depend on the sample rate, so the program encodes and decodes at 8 kHz while
-SvxLink works at 16 kHz – no resampling needed. EchoLink users take part through an SvxLink
+packets do not depend on the sample rate, so the program sends at 16 kHz like SvxLink itself
+(speech up to 7 kHz) and decodes what it receives straight to 8 kHz, which is all the
+recognition needs – no resampling. EchoLink users take part through an SvxLink
 node with the EchoLink module in the same talk group.
 
 ### And a third one: EchoLink directly
@@ -126,8 +127,8 @@ that carries directory requests, control and voice packets in small framed block
 browser remote control for the Kenwood TM-V71 on a Raspberry Pi, the way a browser tab does:
 
 1. **Audio** over WebRTC: `POST /api/webrtc/offer` exchanges offer and answer (no trickle ICE);
-   Opus runs in both directions. The library is `aiortc`; the program feeds it 8-kHz PCM in
-   20-ms pieces and resamples what it receives to 8 kHz.
+   Opus runs in both directions. The library is `aiortc`; the program feeds it 16-kHz PCM in
+   20-ms pieces (speech up to 7 kHz) and resamples what it receives to 8 kHz.
 2. **PTT**: `POST /api/ptt` with `transmit` and a client id. tmv71-remote lets only the audio of
    the client that keyed through, and only while keyed.
 3. **Status**: the WebSocket `/ws` pushes the whole device state on every change – frequencies,
@@ -209,7 +210,7 @@ audio therefore passes through `ffmpeg`:
 | High-pass 200 Hz | remove hum and deep bass the codec cannot represent |
 | Low-pass 3400 Hz | telephone bandwidth – DMR carries nothing above it |
 | Level dynamics | bring quiet and loud passages closer so nothing is lost in the codec |
-| Sample rate 8 kHz | the format the vocoder expects |
+| Sample rate 8 kHz | the format the vocoder expects (DMR, and GSM on EchoLink); SvxLink and the FM radio get 16 kHz |
 
 The proof: test sentences were spoken, sent through the vocoder and back and then transcribed by
 Whisper – they came out word for word.

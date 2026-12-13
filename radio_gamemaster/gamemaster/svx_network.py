@@ -67,29 +67,33 @@ def _lade_opus():
 
 
 class OpusCodec:
-    """8-kHz-PCM <-> Opus-Rahmen von 20 ms; dieselbe Schnittstelle wie der DMR-Vocoder.
+    """PCM <-> Opus-Rahmen von 20 ms; dieselbe Schnittstelle wie der DMR-Vocoder.
 
-    Opus-Pakete sind von der Abtastrate unabhaengig: Die Gegenseite (SvxLink rechnet mit
-    16 kHz) dekodiert unsere 8-kHz-Pakete ohne Umweg, und wir ihre direkt nach 8 kHz.
+    Gesendet wird mit 16 kHz (Sprache bis 7 kHz) – so rechnet auch SvxLink. Empfangenes wird
+    direkt nach 8 kHz dekodiert, mehr braucht die Erkennung nicht: Opus-Pakete sind von der
+    Abtastrate unabhaengig.
     """
     name = 'Opus (libopus)'
+    rate = 16000                             # Abtastrate, mit der kodiere() den Ton erwartet
     VOIP, BITRATE_SETZEN = 2048, 4002
 
     def __init__(self):
         self.lib = _lade_opus()
         self.verfuegbar = self.lib is not None
-        self.stille = self.kodiere(np.zeros(RAHMEN, dtype=np.int16))[0] if self.verfuegbar else b''
+        self.stille = self.kodiere(np.zeros(self.rate // 50, dtype=np.int16))[0] if self.verfuegbar else b''
 
-    def kodiere(self, pcm):
-        """int16-Array (8 kHz) -> Liste von Opus-Rahmen (bytes)."""
+    def kodiere(self, pcm, rate=None):
+        """int16-Array (16 kHz, oder ``rate``) -> Liste von Opus-Rahmen (bytes)."""
         if not self.verfuegbar:
             raise RuntimeError('Opus-Bibliothek fehlt (brew install opus)')
+        rate = rate or self.rate
+        RAHMEN = rate // 50                              # 20 ms
         fehler = ctypes.c_int(0)
-        enc = self.lib.opus_encoder_create(RATE, 1, self.VOIP, ctypes.byref(fehler))
+        enc = self.lib.opus_encoder_create(rate, 1, self.VOIP, ctypes.byref(fehler))
         if not enc:
             raise RuntimeError('Opus-Kodierer: Fehler %d' % fehler.value)
         try:
-            self.lib.opus_encoder_ctl(enc, self.BITRATE_SETZEN, ctypes.c_int32(20000))
+            self.lib.opus_encoder_ctl(enc, self.BITRATE_SETZEN, ctypes.c_int32(20000 if rate <= RATE else 28000))
             pcm = np.ascontiguousarray(pcm, dtype=np.int16)
             rest = -len(pcm) % RAHMEN
             if rest:

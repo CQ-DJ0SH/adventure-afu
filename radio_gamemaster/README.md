@@ -49,8 +49,9 @@ Good to know:
 
 - The reflector only tells which *node* is talking. The log and the answers therefore name the
   node's callsign, not the individual EchoLink or radio user behind it.
-- Audio is Opus (needs `brew install opus`; the installer takes care of it). The voice stays
-  narrow-band (8 kHz), as on DMR.
+- Audio is Opus (needs `brew install opus`; the installer takes care of it). The voice goes
+  out wider than on DMR: 16 kHz sample rate, speech up to 7 kHz. What a listener gets of it
+  depends on their node – an FM repeater behind it cuts off at about 3 kHz.
 - The program speaks reflector protocol version 2 (login with a key). Current reflectors
   still accept it; a reflector that insists on certificates (version 3 only) will not work.
 

@@ -59,12 +59,16 @@ def freier_port(wunsch):
 
 
 FILTER = 'highpass=f=200,lowpass=f=3400,dynaudnorm=p=0.5:m=8'
+# Fuer Wege ohne Schmalband-Codec (Opus ueber SvxLink, das eigene Funkgeraet): 16 kHz, Sprache bis 7 kHz
+RATE_BREIT = 16000
+FILTER_BREIT = 'highpass=f=80,lowpass=f=7000,dynaudnorm=p=0.5:m=8'
 NEURAL = 'Qwen3: '                       # Vorsilbe der Stimmen aus dem Qwen3-TTS-Dienst
 
 
-def _roh(text, stimme, tempo, dienst, sprache='de'):
-    """Text -> (int16-Array mit 8 kHz, gefiltert und ausgesteuert; ob die neurale Stimme sprach)."""
-    filter_kette = FILTER
+def _roh(text, stimme, tempo, dienst, sprache='de', rate=RATE):
+    """Text -> (int16-Array mit ``rate`` Hz, gefiltert und ausgesteuert; ob die neurale Stimme sprach)."""
+    grundfilter = FILTER if rate <= RATE else FILTER_BREIT
+    filter_kette = grundfilter
     neural = bool(stimme.startswith(NEURAL) and dienst and dienst.starte(warte=False))
     if neural:
         try:
@@ -74,7 +78,7 @@ def _roh(text, stimme, tempo, dienst, sprache='de'):
             neural = False
     if neural:
         # das Modell kennt kein Tempo: gegenueber 165 Woertern/min strecken oder stauchen
-        filter_kette = 'atempo=%.2f,%s' % (min(1.3, max(0.8, float(tempo) / 165)), FILTER)
+        filter_kette = 'atempo=%.2f,%s' % (min(1.3, max(0.8, float(tempo) / 165)), grundfilter)
     else:
         if stimme.startswith(NEURAL):
             stimme = (stimmen(sprache) or [''])[0]        # Dienst nicht bereit: Systemstimme
@@ -87,16 +91,16 @@ def _roh(text, stimme, tempo, dienst, sprache='de'):
             with open(roh, 'rb') as f:
                 ton = f.read()
     # Der Vocoder kennt nur 300-3400 Hz; gleichmaessige Lautstaerke hilft ihm deutlich.
-    ffmpeg = subprocess.run(['ffmpeg', '-v', 'error', '-i', '-', '-af', filter_kette, '-ar', str(RATE),
+    ffmpeg = subprocess.run(['ffmpeg', '-v', 'error', '-i', '-', '-af', filter_kette, '-ar', str(rate),
                              '-ac', '1', '-f', 's16le', '-'], input=ton, capture_output=True,
                             check=True, timeout=120)
     return np.frombuffer(ffmpeg.stdout, dtype=np.int16), neural
 
 
-def sprich(text, stimme='', tempo=165, dienst=None, sprache='de'):
-    """Text -> int16-Array (8 kHz) in einem Stueck, mit Vorlauf."""
-    ruhe = np.zeros(RATE // 4, dtype=np.int16)          # Vorlauf: Funkgeraete oeffnen verzoegert
-    return np.concatenate([ruhe, _roh(text, stimme, tempo, dienst, sprache)[0], ruhe[:RATE // 8]])
+def sprich(text, stimme='', tempo=165, dienst=None, sprache='de', rate=RATE):
+    """Text -> int16-Array (8 kHz, wenn nicht anders verlangt) in einem Stueck, mit Vorlauf."""
+    ruhe = np.zeros(rate // 4, dtype=np.int16)          # Vorlauf: Funkgeraete oeffnen verzoegert
+    return np.concatenate([ruhe, _roh(text, stimme, tempo, dienst, sprache, rate)[0], ruhe[:rate // 8]])
 
 
 # ---- Stueckweise Ausgabe: Die neurale Stimme rechnet etwa 0,3 s je Sekunde Ton. Statt auf den
@@ -117,12 +121,14 @@ def stuecke(text):
     return teile
 
 
-def sprich_stueck(text, stimme='', tempo=165, dienst=None, ordner=None, sprache='de'):
+def sprich_stueck(text, stimme='', tempo=165, dienst=None, ordner=None, sprache='de', rate=RATE):
     """Ein Sprechstueck als int16-Array. Schon einmal Gesprochenes kommt aus dem Zwischenspeicher
     (nur neurale Stimmen – die Systemstimme ist ohnehin sofort fertig)."""
     datei = None
     if ordner and stimme.startswith(NEURAL):
         marke = '' if sprache == 'de' else sprache + '|'       # deutsche Eintraege bleiben gueltig
+        if rate != RATE:
+            marke = '%d|%s' % (rate, marke)                     # 8-kHz-Eintraege bleiben gueltig
         name = hashlib.sha1(('%s%s|%s|%s' % (marke, stimme, tempo, text)).encode()).hexdigest()
         datei = os.path.join(ordner, name + '.pcm')
     with _erzeugen:
@@ -133,9 +139,9 @@ def sprich_stueck(text, stimme='', tempo=165, dienst=None, ordner=None, sprache=
                     return np.frombuffer(f.read(), dtype=np.int16)
             except OSError:
                 pass
-        pcm, neural = _roh(text, stimme, tempo, dienst, sprache)
+        pcm, neural = _roh(text, stimme, tempo, dienst, sprache, rate)
         if not neural:                                   # ``say`` endet ohne Pause
-            pcm = np.concatenate([pcm, np.zeros(RATE // 5, dtype=np.int16)])
+            pcm = np.concatenate([pcm, np.zeros(rate // 5, dtype=np.int16)])
         elif datei:
             try:
                 os.makedirs(ordner, exist_ok=True)

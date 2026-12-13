@@ -29,6 +29,8 @@ import numpy as np
 
 RATE = 8000
 RAHMEN = 160                 # 20 ms
+RATE_TX = 16000              # gesendet wird breitbandiger als empfangen
+RAHMEN_TX = 320
 VORLAUF = 10                 # Rahmen vor dem Ansprechen, damit der Wortanfang nicht fehlt
 ANSPRECHEN = 3               # so viele laute Rahmen in Folge beginnen einen Durchgang
 RX_PAUSE = 0.9               # so lange leise: Durchgang zu Ende
@@ -46,24 +48,31 @@ except Exception:                                  # noqa: BLE001 – fehlt oder
 
 
 class PcmCodec:
-    """Kein eigener Codec: 20-ms-Stuecke aus 8-kHz-PCM; Opus macht WebRTC. Schnittstelle wie der DMR-Vocoder."""
+    """Kein eigener Codec: 20-ms-Stuecke aus PCM; Opus macht WebRTC. Schnittstelle wie der DMR-Vocoder.
+    Gesendet wird mit 16 kHz (Sprache bis 7 kHz), empfangen mit 8 kHz – mehr braucht die Erkennung nicht."""
     name = 'PCM → Opus (WebRTC)'
     verfuegbar = aiortc is not None
-    stille = bytes(RAHMEN * 2)
+    rate = RATE_TX                           # Abtastrate, mit der kodiere() den Ton erwartet
+    stille = bytes(RAHMEN_TX * 2)
 
-    def kodiere(self, pcm):
+    def kodiere(self, pcm, rate=None):
+        stueck = (rate or self.rate) // 50               # 20 ms
         pcm = np.ascontiguousarray(pcm, dtype=np.int16)
-        rest = -len(pcm) % RAHMEN
+        rest = -len(pcm) % stueck
         if rest:
             pcm = np.concatenate([pcm, np.zeros(rest, dtype=np.int16)])
-        return [pcm[i:i + RAHMEN].tobytes() for i in range(0, len(pcm), RAHMEN)]
+        return [pcm[i:i + stueck].tobytes() for i in range(0, len(pcm), stueck)]
 
     def neuer_dekoder(self):
         return self
 
     @staticmethod
     def dekodiere(rahmen):
-        return np.frombuffer(rahmen, dtype=np.int16).copy()
+        """Ein Stueck als 8-kHz-Ton (16-kHz-Stuecke werden halbiert)."""
+        pcm = np.frombuffer(rahmen, dtype=np.int16)
+        if len(pcm) == RAHMEN_TX:
+            pcm = ((pcm[0::2].astype(np.int32) + pcm[1::2]) // 2).astype(np.int16)
+        return pcm.copy()
 
 
 class Durchgangsempfang:
@@ -386,7 +395,7 @@ if aiortc is not None:
             if self._start is None:
                 self._start = schleife.time()
             else:
-                await asyncio.sleep(max(0.0, self._start + self._pts / RATE - schleife.time()))
+                await asyncio.sleep(max(0.0, self._start + self._pts / RATE_TX - schleife.time()))
             netz = self._netz
             try:
                 daten = netz._tx.popleft()
@@ -395,11 +404,14 @@ if aiortc is not None:
                 daten = PcmCodec.stille
                 if netz.sendet:
                     netz._tx_geholt = time.monotonic()
-            bild = AudioFrame.from_ndarray(np.frombuffer(daten, dtype=np.int16).reshape(1, -1), format='s16', layout='mono')
-            bild.sample_rate = RATE
+            werte = np.frombuffer(daten, dtype=np.int16)
+            if len(werte) == RAHMEN:                       # 8-kHz-Stueck: auf die Rate der Spur bringen
+                werte = np.repeat(werte, 2)
+            bild = AudioFrame.from_ndarray(werte.reshape(1, -1), format='s16', layout='mono')
+            bild.sample_rate = RATE_TX
             bild.pts = self._pts
-            bild.time_base = fractions.Fraction(1, RATE)
-            self._pts += RAHMEN
+            bild.time_base = fractions.Fraction(1, RATE_TX)
+            self._pts += RAHMEN_TX
             return bild
 
 
