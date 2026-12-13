@@ -94,13 +94,70 @@ EN = {
         'Master rejected the connection (MSTNAK)',
     'Master hat die Verbindung geschlossen':
         'Master closed the connection',
+    'Funknetz: %s. Der Sender ist aus.':
+        'Radio network: %s. The transmitter is off.',
+    'BrandMeister (DMR)':
+        'BrandMeister (DMR)',
+    'SvxReflector (SvxLink/EchoLink)':
+        'SvxReflector (SvxLink/EchoLink)',
+    'Opus-Bibliothek fehlt (brew install opus)':
+        'Opus library missing (brew install opus)',
+    'Bitte zuerst Reflector, Rufzeichen und Sprechgruppe eintragen.':
+        'Please enter reflector, callsign and talk group first.',
+    'Kein Reflector-Schlüssel gespeichert.':
+        'No reflector key stored.',
+    'Am Reflector angemeldet als %s, Sprechgruppe %d.':
+        'Logged in to the reflector as %s, talk group %d.',
+    'Reflector antwortet nicht mehr':
+        'Reflector no longer answers',
+    'Reflector hat die Verbindung geschlossen':
+        'Reflector closed the connection',
+    'Unerwartete Antwort vom Reflector':
+        'Unexpected answer from the reflector',
+    'Der Reflector spricht nur ein älteres Protokoll':
+        'The reflector only speaks an older protocol',
+    'Der Reflector bietet kein Opus an':
+        'The reflector does not offer Opus',
+    'EchoLink (direkt)':
+        'EchoLink (direct)',
+    'GSM-Bibliothek fehlt (brew install libgsm)':
+        'GSM library missing (brew install libgsm)',
+    'Bitte zuerst Rufzeichen und Gegenstelle eintragen.':
+        'Please enter callsign and remote station first.',
+    'Kein EchoLink-Passwort gespeichert.':
+        'No EchoLink password stored.',
+    'Über EchoLink mit %s verbunden.':
+        'Connected to %s via EchoLink.',
+    'Anmeldung am EchoLink-Verzeichnis abgelehnt – Rufzeichen oder Passwort prüfen':
+        'Login to the EchoLink directory rejected – check callsign or password',
+    'Das EchoLink-Verzeichnis liefert keine Stationsliste – Rufzeichen oder Passwort prüfen':
+        'The EchoLink directory returns no station list – check callsign or password',
+    'Der EchoLink-Proxy ist besetzt oder hat die Verbindung geschlossen':
+        'The EchoLink proxy is busy or closed the connection',
+    'Der EchoLink-Proxy hat die Verbindung geschlossen':
+        'The EchoLink proxy closed the connection',
+    'Der EchoLink-Proxy lehnt das Proxy-Passwort ab':
+        'The EchoLink proxy rejects the proxy password',
+    'Der EchoLink-Proxy verweigert den Zugang':
+        'The EchoLink proxy denies access',
+    'Der EchoLink-Proxy meldet einen Fehler':
+        'The EchoLink proxy reports an error',
+    'anderer Sprach-Codec als GSM':
+        'different voice codec than GSM',
+    'Sendung abgebrochen: %s.':
+        'Transmission aborted: %s.',
+    'von Hand gestoppt':
+        'stopped by hand',
+    'die Verbindung war nicht mehr da':
+        'the connection was gone',
     'Einzelruf, kein Gruppenruf':
         'private call, not a group call',
     'kam während der eigenen Sendung':
         'arrived during our own transmission',
 }
 
-SCHRITTE_EN = {'Anmeldung': 'Login', 'Passwort': 'Password', 'Stationsdaten': 'Station data'}
+SCHRITTE_EN = {'Anmeldung': 'Login', 'Passwort': 'Password', 'Stationsdaten': 'Station data',
+               'Schlüssel': 'Key', 'Serverdaten': 'Server data'}
 
 # Meldungen mit eingesetzten Werten
 MUSTER_EN = [
@@ -110,6 +167,26 @@ MUSTER_EN = [
     (re.compile('Keine Antwort vom Master \\((.*)\\)'), 'No answer from the master (\\1)'),
     (re.compile('(.*) abgelehnt – DMR-ID oder Hotspot-Passwort prüfen'), '\\1 rejected – check DMR ID or hotspot password'),
     (re.compile('(.*) abgelehnt – der Master lehnt die Angaben ab'), '\\1 rejected – the master refuses the data'),
+    (re.compile('Keine Antwort vom Reflector \\((.*)\\)'), 'No answer from the reflector (\\1)'),
+    (re.compile('Reflector hat die Verbindung geschlossen \\((.*)\\)'), 'Reflector closed the connection (\\1)'),
+    (re.compile('(.*) abgelehnt – Rufzeichen oder Schlüssel prüfen \\(oder das Rufzeichen ist dort schon angemeldet\\)'),
+     '\\1 rejected – check callsign or key (or the callsign is already logged in there)'),
+    (re.compile('(.*) abgelehnt – der Reflector meldet: (.*)'), '\\1 rejected – the reflector says: \\2'),
+    (re.compile('Der Reflector meldet: (.*)'), 'The reflector says: \\1'),
+    (re.compile('Netzwerk: (.*)'), 'Network: \\1'),
+    (re.compile('Die UDP-Ports (\\d+)/(\\d+) sind belegt – läuft EchoLink schon auf diesem Mac\\?'),
+     'UDP ports \\1/\\2 are in use – is EchoLink already running on this Mac?'),
+    (re.compile('EchoLink-Proxy nicht erreichbar: (.*)'), 'EchoLink proxy not reachable: \\1'),
+    (re.compile('(.*) ist im EchoLink-Verzeichnis gerade nicht angemeldet'), '\\1 is not logged in to the EchoLink directory right now'),
+    (re.compile('(.*) antwortet nicht\\. Der Router muss die UDP-Ports 5198 und 5199 durchlassen – sonst einen EchoLink-Proxy eintragen\\.( Das eigene Rufzeichen steht nicht in der Stationsliste – Rufzeichen und Passwort prüfen\\.)?'),
+     lambda m: '%s does not answer. The router must let UDP ports 5198 and 5199 through – otherwise enter an EchoLink proxy.%s'
+     % (m.group(1), ' Our own callsign is not in the station list – check callsign and password.' if m.group(2) else '')),
+    (re.compile('(.*) nimmt die Verbindung nicht an \\(besetzt oder gesperrt\\)'), '\\1 does not accept the connection (busy or blocked)'),
+    (re.compile('(.*) antwortet über den Proxy nicht\\.( Das eigene Rufzeichen steht nicht in der Stationsliste – Rufzeichen und Passwort prüfen\\.)?'),
+     lambda m: '%s does not answer through the proxy.%s'
+     % (m.group(1), ' Our own callsign is not in the station list – check callsign and password.' if m.group(2) else '')),
+    (re.compile('(.*) antwortet nicht mehr'), '\\1 no longer answers'),
+    (re.compile('(.*) hat die Verbindung beendet'), '\\1 ended the connection'),
     (re.compile('Unerwartete Antwort bei (.*)'), 'Unexpected answer at \\1'),
     (re.compile('andere Talkgroup als die eingestellte (\\d+)'), 'different talkgroup than the configured \\1'),
 ]

@@ -46,10 +46,27 @@ def starte(leiter, port=PORT):
                 return self._antwort(200, json.dumps(leiter.zustand()).encode())
             if pfad == '/api/ereignisse':
                 return self._ereignisse()
+            if pfad == '/api/live':
+                return self._live()
             if pfad.startswith('/api/clip/'):
                 clip = leiter.clips.get(pfad.rsplit('/', 1)[1])
                 return self._antwort(200, clip, 'audio/wav') if clip else self._antwort(404)
             self._antwort(404)
+
+        def _live(self):
+            """Der gerade laufende Empfang als roher Tonstrom (int16, 8 kHz), bis der Durchgang endet."""
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Connection', 'close')
+            self.end_headers()
+            self.close_connection = True
+            try:
+                for stueck in leiter.live_empfang():
+                    self.wfile.write(stueck)
+                    self.wfile.flush()
+            except OSError:
+                pass
 
         def _ereignisse(self):
             self.send_response(200)

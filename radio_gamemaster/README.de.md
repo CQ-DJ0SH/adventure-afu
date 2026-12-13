@@ -20,6 +20,64 @@ die Sprache der Erkennung, die Liste der macOS-Stimmen und das Dashboard. Ein la
 an derselben Stelle in der anderen Sprache weiter; die zuletzt gewählte Stimme wird je Sprache
 gemerkt. Gespeichert wird die Wahl als `sprache` (`de` oder `en`) in `settings.json`.
 
+## SvxLink / EchoLink statt DMR
+
+Unter **Funknetz** schaltet das Dashboard zwischen **BrandMeister (DMR)**,
+**SvxReflector (SvxLink/EchoLink)** und **EchoLink (direkt)** um. Das Spiel läuft jeweils über ein Netz; beim Umschalten
+wird getrennt und der Sender ausgeschaltet, das laufende Spiel bleibt, wie es ist.
+
+Mit SvxReflector meldet sich das Programm wie ein eigener SvxLink-Knoten an einem Reflector an
+und hört und spricht in einer Sprechgruppe. EchoLink-Teilnehmer spielen über einen beliebigen
+SvxLink-Knoten mit EchoLink-Modul mit, der in derselben Sprechgruppe hängt.
+
+1. Beim Betreiber des Reflectors einen Anmeldenamen (oft das Rufzeichen mit Zusatz) und einen
+   Schlüssel besorgen.
+2. Reflector, Port (meist 5300), Sprechgruppe und – falls er vom Rufzeichen abweicht – den
+   Anmeldenamen eintragen.
+3. Den Schlüssel eingeben und **Sichern** drücken – er liegt nur im Schlüsselbund des Macs.
+4. **Verbinden**, dann wie gewohnt den Sender scharf schalten.
+
+Gut zu wissen:
+
+- Der Reflector sagt nur, welcher *Knoten* spricht. Im Verlauf und in den Antworten steht darum
+  das Rufzeichen des Knotens, nicht das des einzelnen EchoLink- oder Funkteilnehmers dahinter.
+- Der Ton läuft über Opus (braucht `brew install opus`; das Installationsprogramm erledigt das).
+  Die Sprache bleibt schmalbandig (8 kHz) wie bei DMR.
+- Das Programm spricht das Reflector-Protokoll Version 2 (Anmeldung mit Schlüssel). Aktuelle
+  Reflectoren nehmen das weiterhin an; ein Reflector, der auf Zertifikaten besteht (nur
+  Version 3), geht nicht.
+
+## EchoLink direkt
+
+Mit **EchoLink (direkt)** ist das Programm selbst eine EchoLink-Station: Es meldet sich mit deinem
+Rufzeichen am EchoLink-Verzeichnis an und verbindet sich mit einer Gegenstelle – einem Relais
+(`…-R`), einem Link (`…-L`), einer Konferenz (`*NAME*`) oder einer Einzelstation.
+
+1. Dein Rufzeichen muss bei EchoLink freigeschaltet sein (echolink.org → Validation).
+2. Die Gegenstelle als Rufzeichen (z. B. `DB0XYZ-R`) oder Knotennummer eintragen.
+3. Das EchoLink-Passwort eingeben und **Sichern** drücken – es liegt nur im Schlüsselbund des Macs.
+4. **Verbinden**, dann wie gewohnt den Sender scharf schalten.
+
+Gut zu wissen:
+
+- Ist die Gegenstelle ein Relais oder Link, geht alles, was der Spielleiter sagt, dort auf die
+  Frequenz. Vorher den Relaisbetreiber fragen; ein sprechendes Spiel auf einem Relais ist nicht
+  jedermanns Sache.
+- Die Gegenstelle schickt ihre Pakete an die UDP-Ports 5198 und 5199 deines Internetanschlusses.
+  Viele Router lassen die Antworten von selbst durch; erscheint „antwortet nicht“, diese beiden
+  Ports auf den Mac weiterleiten oder einen EchoLink-Proxy eintragen (Rechnername, Passwort –
+  öffentliche Proxys nehmen `PUBLIC`). Hinter einer geteilten Adresse (DS-Lite, Mobilfunk) geht
+  nur ein Proxy.
+- Die EchoLink-App darf nicht gleichzeitig mit demselben Rufzeichen angemeldet sein.
+- EchoLink sagt nicht, wer hinter einem Relais spricht: Im Verlauf steht das Rufzeichen der
+  Gegenstelle, und Antworten werden nicht an ein Rufzeichen gerichtet.
+- Die eigenen Ansagen eines Relais kommen an wie jede andere Stimme. Im Modus „automatisch
+  spielen“ antwortet der Spielleiter darauf womöglich mit „Das habe ich nicht verstanden“ – an
+  einem Relais ist „erst nach meiner Bestätigung spielen“ die sicherere Wahl.
+- Beendet die Gegenstelle die Verbindung, verbindet sich das Programm nicht von selbst neu.
+- Der Ton läuft über GSM 06.10 (braucht `brew install libgsm`; das Installationsprogramm
+  erledigt das).
+
 ## Ablauf am Montag
 
 1. Hotspot-Passwort (BrandMeister SelfCare) eintragen und **Sichern** – es liegt danach im Schlüsselbund.
@@ -40,6 +98,8 @@ Durchgang (dann bucht BrandMeister sie dynamisch).
 | `gamemaster/games/adventure.py` | Adapter für `../adventure_de` (Original bleibt unverändert) |
 | `gamemaster/games/field_day.py` | Fieldday – ein eigenes kleines Adventure, leicht, deutsch und englisch |
 | `gamemaster/dmr_network.py` | Anmeldung und Sprachpakete (Homebrew/MMDVM-Protokoll) |
+| `gamemaster/svx_network.py` | Anmeldung am SvxReflector und Opus-Sprachpakete (SvxLink/EchoLink) |
+| `gamemaster/echolink_network.py` | EchoLink-Station: Anmeldung am Verzeichnis, Verbindung, GSM-Sprachpakete, Proxy |
 | `gamemaster/dmr_frames.py` | DMR-Sprachbursts bauen und zerlegen |
 | `gamemaster/vocoder.py` | AMBE+2-Codec (austauschbar, z. B. gegen einen DVSI-Stick) |
 | `gamemaster/speech.py` | Sprachausgabe (`say`), Erkennung (whisper.cpp), Befehlsfilter |

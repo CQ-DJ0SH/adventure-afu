@@ -70,6 +70,16 @@ brauche() {   # brauche <Programm> <Homebrew-Paket>
 brauche python3.13 python@3.13
 brauche ffmpeg ffmpeg
 brauche whisper-server whisper-cpp
+if brew list opus >/dev/null 2>&1 || brew install opus; then   # Sprach-Codec fuer SvxReflector/EchoLink
+  ok "$(t "opus vorhanden" "opus present")"
+else
+  t "  opus ließ sich nicht installieren – SvxReflector geht dann nicht, DMR schon." "  opus could not be installed – SvxReflector will not work then, DMR will."
+fi
+if brew list libgsm >/dev/null 2>&1 || brew install libgsm; then   # Sprach-Codec fuer EchoLink
+  ok "$(t "libgsm vorhanden" "libgsm present")"
+else
+  t "  libgsm ließ sich nicht installieren – EchoLink geht dann nicht, DMR schon." "  libgsm could not be installed – EchoLink will not work then, DMR will."
+fi
 echo
 
 # ------------------------------------------------------------------ Python-Umgebung

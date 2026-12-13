@@ -5,6 +5,7 @@
 <title>Funk-Spielleiter</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
+[hidden] { display: none !important; }
 :root {
   --bg: #0b1016; --feld: #121a23; --feld2: #18222d; --rand: #24313f; --text: #dbe4ee; --leise: #8494a6;
   --akzent: #39c5e0; --gruen: #3ddc84; --rot: #f0524f; --gelb: #f2c14e;
@@ -92,21 +93,41 @@ header select#sprache { width: auto; padding: 3px 6px; font-size: 12px; }
 <main>
   <div>
     <section>
-      <h2>BrandMeister-Anmeldung</h2>
+      <h2>Funknetz</h2>
+      <select id="netz" data-cfg title="Über welches Netz das Spiel läuft. Beim Umschalten wird getrennt und der Sender ausgeschaltet."><option value="dmr">BrandMeister (DMR)</option><option value="svx">SvxReflector (SvxLink/EchoLink)</option><option value="echolink">EchoLink (direkt)</option></select>
       <div class="zeile">
-        <div><label for="dmr_id">DMR-ID</label><input type="number" id="dmr_id" data-cfg></div>
+        <div class="nur_dmr"><label for="dmr_id">DMR-ID</label><input type="number" id="dmr_id" data-cfg></div>
         <div><label for="rufzeichen">Rufzeichen</label><input type="text" id="rufzeichen" data-cfg></div>
+        <div class="nur_svx"><label for="svx_rufzeichen" title="Name, unter dem der Betreiber des Reflectors dich eingetragen hat – oft das Rufzeichen mit Zusatz. Leer: das Rufzeichen.">Anmeldename</label><input type="text" id="svx_rufzeichen" data-cfg placeholder="wie Rufzeichen"></div>
       </div>
-      <label for="server">Server</label><input type="text" id="server" data-cfg>
-      <div class="zeile">
+      <div class="nur_svx">
+        <label for="svx_server">Reflector</label><input type="text" id="svx_server" data-cfg placeholder="Rechnername des SvxReflectors">
+        <div class="zeile">
+          <div><label for="svx_tg">Sprechgruppe</label><input type="number" id="svx_tg" data-cfg min="1"></div>
+          <div><label for="svx_port">Port</label><input type="number" id="svx_port" data-cfg min="1" max="65535"></div>
+        </div>
+      </div>
+      <div class="nur_echolink">
+        <label for="echolink_ziel" title="Die Station, mit der sich der Spielleiter verbindet: ein Relais (…-R), ein Link (…-L), eine Konferenz (*NAME*) oder ihre Knotennummer.">Gegenstelle</label><input type="text" id="echolink_ziel" data-cfg placeholder="Rufzeichen (z. B. DB0XYZ-R) oder Knotennummer">
+        <div class="zeile">
+          <div><label for="echolink_proxy" title="Nur nötig, wenn der Router die UDP-Ports 5198 und 5199 nicht durchlässt. Rechnername eines EchoLink-Proxys, bei Bedarf mit :Port.">Proxy (nur falls nötig)</label><input type="text" id="echolink_proxy" data-cfg placeholder="leer = direkt"></div>
+          <div><label for="echolink_proxy_passwort" title="Öffentliche Proxys: PUBLIC">Proxy-Passwort</label><input type="text" id="echolink_proxy_passwort" data-cfg></div>
+        </div>
+      </div>
+      <label for="server" class="nur_dmr">Server</label><input type="text" id="server" data-cfg class="nur_dmr">
+      <div class="zeile nur_dmr">
         <div><label for="tg">Talkgroup</label><input type="number" id="tg" data-cfg></div>
         <div><label for="hotspot_endung" title="Zwei Ziffern, z. B. 01. Damit meldet sich der Spielleiter als eigener Hotspot an und HamTalk kann parallel verbunden bleiben.">Hotspot-Endung</label><input type="text" id="hotspot_endung" data-cfg maxlength="2" placeholder="leer"></div>
         <div><label for="frequenz_mhz">MHz</label><input type="number" id="frequenz_mhz" data-cfg step="0.0125"></div>
       </div>
-      <label for="passwort">Hotspot-Passwort (SelfCare) – <span id="pwstand">nicht gespeichert</span></label>
+      <label for="passwort"><span class="nur_dmr">Hotspot-Passwort (SelfCare) –</span><span class="nur_svx">Reflector-Schlüssel –</span><span class="nur_echolink">EchoLink-Passwort –</span> <span id="pwstand">nicht gespeichert</span></label>
       <div class="zeile"><input type="password" id="passwort" autocomplete="off" placeholder="nur zum Ändern eingeben"><button id="pwspeichern" style="flex:0">Sichern</button></div>
       <div class="knoepfe"><button class="haupt" id="verbinden">Verbinden</button><button id="trennen">Trennen</button></div>
-      <div class="hinweis">Das Passwort liegt nur im Schlüsselbund dieses Macs. Mit derselben DMR-ID kann immer nur ein Programm angemeldet sein – HamTalk vorher beenden oder eine Hotspot-Endung eintragen.</div>
+      <div class="hinweis nur_dmr">Das Passwort liegt nur im Schlüsselbund dieses Macs. Mit derselben DMR-ID kann immer nur ein Programm angemeldet sein – HamTalk vorher beenden oder eine Hotspot-Endung eintragen.</div>
+      <div class="hinweis nur_svx">Anmeldename und Schlüssel vergibt der Betreiber des Reflectors; der Schlüssel liegt nur im Schlüsselbund dieses Macs. EchoLink-Teilnehmer spielen über einen SvxLink-Knoten mit, der in derselben Sprechgruppe hängt. Im Verlauf steht das Rufzeichen des Knotens.</div>
+      <div class="hinweis nur_echolink">Anmeldung mit deinem bei EchoLink freigeschalteten Rufzeichen; das Passwort liegt nur im Schlüsselbund dieses Macs. Die EchoLink-App darf nicht gleichzeitig mit demselben Rufzeichen angemeldet sein. Ist die Gegenstelle ein Relais oder Link, geht alles Gesendete dort auf die Frequenz. Im Verlauf steht das Rufzeichen der Gegenstelle.</div>
+      <div class="hinweis nur_echolink" id="gsmhinweis" hidden>Die GSM-Bibliothek fehlt. Im Terminal „brew install libgsm“ ausführen und das Programm neu starten.</div>
+      <div class="hinweis nur_svx" id="opushinweis" hidden>Die Opus-Bibliothek fehlt. Im Terminal „brew install opus“ ausführen und das Programm neu starten.</div>
     </section>
     <section>
       <h2>Spiel</h2>
@@ -203,6 +224,33 @@ let LANG = 'de';                       // Sprache, in der die Seite gerade daste
 const EN = {
    "Funk-": "Radio ",
    "Spielleiter": "Game Master",
+   "Funknetz": "Radio network",
+   "EchoLink (direkt)": "EchoLink (direct)",
+   "Gegenstelle": "Remote station",
+   "Die Station, mit der sich der Spielleiter verbindet: ein Relais (…-R), ein Link (…-L), eine Konferenz (*NAME*) oder ihre Knotennummer.": "The station the game master connects to: a repeater (…-R), a link (…-L), a conference (*NAME*) or its node number.",
+   "Rufzeichen (z. B. DB0XYZ-R) oder Knotennummer": "Callsign (e.g. DB0XYZ-R) or node number",
+   "Nur nötig, wenn der Router die UDP-Ports 5198 und 5199 nicht durchlässt. Rechnername eines EchoLink-Proxys, bei Bedarf mit :Port.": "Only needed if the router does not let UDP ports 5198 and 5199 through. Host name of an EchoLink proxy, with :port if required.",
+   "Proxy (nur falls nötig)": "Proxy (only if needed)",
+   "leer = direkt": "empty = direct",
+   "Öffentliche Proxys: PUBLIC": "Public proxies: PUBLIC",
+   "Proxy-Passwort": "Proxy password",
+   "EchoLink-Passwort –": "EchoLink password –",
+   "Anmeldung mit deinem bei EchoLink freigeschalteten Rufzeichen; das Passwort liegt nur im Schlüsselbund dieses Macs. Die EchoLink-App darf nicht gleichzeitig mit demselben Rufzeichen angemeldet sein. Ist die Gegenstelle ein Relais oder Link, geht alles Gesendete dort auf die Frequenz. Im Verlauf steht das Rufzeichen der Gegenstelle.": "Login with your callsign validated at EchoLink; the password is kept only in this Mac’s keychain. The EchoLink app must not be logged in with the same callsign at the same time. If the remote station is a repeater or link, everything sent goes on its frequency. The log shows the remote station’s callsign.",
+   "Die GSM-Bibliothek fehlt. Im Terminal „brew install libgsm“ ausführen und das Programm neu starten.": "The GSM library is missing. Run “brew install libgsm” in Terminal and restart the program.",
+   "Von der Gegenstelle ist seit dem Verbinden noch kein Sprachpaket gekommen.": "No voice packet has arrived from the remote station since connecting.",
+   "Letztes Sprachpaket von {1}: {0} ({2} Pakete bisher)": "Last voice packet from {1}: {0} ({2} packets so far)",
+   "Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als {0} über EchoLink an {1} – bei einem Relais oder Link auch dort auf die Frequenz.": "Arm the transmitter?\n\nFrom now on all output goes out as {0} via EchoLink to {1} – with a repeater or link also on its frequency.",
+   "Über welches Netz das Spiel läuft. Beim Umschalten wird getrennt und der Sender ausgeschaltet.": "Which network the game runs on. Switching disconnects and turns the transmitter off.",
+   "Name, unter dem der Betreiber des Reflectors dich eingetragen hat – oft das Rufzeichen mit Zusatz. Leer: das Rufzeichen.": "Name under which the reflector’s operator has registered you – often the callsign with a suffix. Empty: the callsign.",
+   "Anmeldename": "Login name",
+   "wie Rufzeichen": "same as callsign",
+   "Rechnername des SvxReflectors": "Host name of the SvxReflector",
+   "Sprechgruppe": "Talk group",
+   "Reflector-Schlüssel –": "Reflector key –",
+   "Anmeldename und Schlüssel vergibt der Betreiber des Reflectors; der Schlüssel liegt nur im Schlüsselbund dieses Macs. EchoLink-Teilnehmer spielen über einen SvxLink-Knoten mit, der in derselben Sprechgruppe hängt. Im Verlauf steht das Rufzeichen des Knotens.": "Login name and key are issued by the reflector’s operator; the key is kept only in this Mac’s keychain. EchoLink users join through an SvxLink node that sits in the same talk group. The log shows the node’s callsign.",
+   "Die Opus-Bibliothek fehlt. Im Terminal „brew install opus“ ausführen und das Programm neu starten.": "The Opus library is missing. Run “brew install opus” in Terminal and restart the program.",
+   "Vom Reflector ist seit dem Verbinden noch kein Sprachpaket gekommen.": "No voice packet has arrived from the reflector since connecting.",
+   "Letztes Sprachpaket vom Reflector: {0}, von {1} ({2} Pakete bisher)": "Last voice packet from the reflector: {0}, from {1} ({2} packets so far)",
    "Erkennung": "Recognition",
    "kein Spiel": "no game",
    "Mithören": "Monitor",
@@ -409,7 +457,11 @@ function zeige(z) {
   zeige_cfg(z.cfg);
   const v = z.verbindung;
   $('vpunkt').className = 'punkt ' + ({ verbunden: 'gruen', verbinde: 'gelb blink', fehler: 'rot' }[v.zustand] || '');
-  $('vtext').textContent = { verbunden: 'BrandMeister · TG ' + z.cfg.tg, verbinde: t('verbinde …'), fehler: t('Fehler'), getrennt: t('getrennt') }[v.zustand];
+  const svx = z.cfg.netz === 'svx', echolink = z.cfg.netz === 'echolink';
+  document.querySelectorAll('.nur_dmr, .nur_svx, .nur_echolink').forEach(e => {
+    e.hidden = !e.classList.contains('nur_' + z.cfg.netz) || (e.id === 'opushinweis' && z.opus) || (e.id === 'gsmhinweis' && z.gsm);
+  });
+  $('vtext').textContent = { verbunden: (echolink ? 'EchoLink · ' : svx ? 'SvxReflector · TG ' : 'BrandMeister · TG ') + z.ziel, verbinde: t('verbinde …'), fehler: t('Fehler'), getrennt: t('getrennt') }[v.zustand];
   $('vtext').title = v.fehler || '';
   $('epunkt').className = 'punkt ' + (z.erkennung.bereit ? 'gruen' : z.erkennung.verfuegbar ? 'gelb blink' : 'rot');
   $('etext').textContent = t(z.erkennung.bereit ? 'Erkennung bereit' : z.erkennung.verfuegbar ? 'Erkennung lädt …' : 'Erkennung fehlt');
@@ -434,10 +486,16 @@ function zeige(z) {
   else if (z.rx_aktiv) { j.append(el('span', 'punkt gruen blink'), el('b', '', z.rx_aktiv.rufzeichen), el('span', '', t('spricht …'))); }
   else { j.append(el('span', 'punkt'), el('span', 'leer', t(an && v.zustand === 'verbunden' ? 'Kanal frei' : 'Kanal frei – Ausgabe nur hier im Dashboard'))); }
 
+  if (z.rx_aktiv && z.ton && $('mithoeren').checked && $('rx_hoeren').checked) live();
+
   const nd = z.netzdiagnose || {};
   let dtext = '';
   if (v.zustand === 'verbunden') {
-    if (!nd.zeit) dtext = t('Vom Master ist seit dem Verbinden noch kein Sprachpaket gekommen.');
+    if (echolink) dtext = !nd.zeit ? t('Von der Gegenstelle ist seit dem Verbinden noch kein Sprachpaket gekommen.')
+      : t('Letztes Sprachpaket von {1}: {0} ({2} Pakete bisher)', uhr(nd.zeit), nd.quelle, nd.pakete) + (nd.grund ? t(' – verworfen: {0}', nd.grund) : '');
+    else if (svx) dtext = !nd.zeit ? t('Vom Reflector ist seit dem Verbinden noch kein Sprachpaket gekommen.')
+      : t('Letztes Sprachpaket vom Reflector: {0}, von {1} ({2} Pakete bisher)', uhr(nd.zeit), nd.quelle, nd.pakete) + (nd.grund ? t(' – verworfen: {0}', nd.grund) : '');
+    else if (!nd.zeit) dtext = t('Vom Master ist seit dem Verbinden noch kein Sprachpaket gekommen.');
     else dtext = t('Letztes Sprachpaket vom Master: {0}, von {1} an {2} ({3} Pakete bisher)', uhr(nd.zeit), nd.rufzeichen || nd.quelle, nd.ziel, nd.pakete) + (nd.grund ? t(' – verworfen: {0}', nd.grund) : '');
   }
   $('netzdiagnose').textContent = dtext;
@@ -479,7 +537,10 @@ function zeige(z) {
     elemente.set(e.id, neu);
     // Ausgaben entstehen Satz für Satz: jedes neue Stück gleich anhängen
     const cl = clips(e), schon = angespielt.has(e.id) ? angespielt.get(e.id) : (e.id > gesehen && !erster ? 0 : cl.length);
-    if (z.ton && $('mithoeren').checked && (e.art !== 'rx' || $('rx_hoeren').checked)) cl.slice(schon).forEach(c => abspielen(c));
+    // Ein Empfang, der gerade schon live zu hoeren war, wird nicht noch einmal abgespielt
+    const live_gehoert = e.art === 'rx' && Date.now() - liveGehoert < 20000;
+    if (live_gehoert && cl.length > schon) liveGehoert = 0;
+    if (z.ton && $('mithoeren').checked && (e.art !== 'rx' || $('rx_hoeren').checked) && !live_gehoert) cl.slice(schon).forEach(c => abspielen(c));
     angespielt.set(e.id, cl.length);
   });
   if (z.verlauf.length) gesehen = Math.max(gesehen, z.verlauf[z.verlauf.length - 1].id);
@@ -549,10 +610,40 @@ async function naechster() {
   } catch (e) { weiter(); }
 }
 
+// ---- Empfang live mithoeren: der Ton kommt stueckweise, waehrend die Gegenseite spricht
+let liveLaeuft = false, liveGehoert = 0;
+async function live() {
+  if (liveLaeuft) return;
+  liveLaeuft = true;
+  try {
+    const ctx = kontext();
+    const leser = (await fetch('/api/live')).body.getReader();
+    let rest = new Uint8Array(0), wann = 0, summe = 0;
+    for (;;) {
+      const { done, value } = await leser.read();
+      if (done) break;
+      const alles = new Uint8Array(rest.length + value.length); alles.set(rest); alles.set(value, rest.length);
+      const n = alles.length >> 1;
+      rest = alles.slice(n * 2);
+      if (!n || !$('mithoeren').checked || !$('rx_hoeren').checked) continue;
+      const werte = new Int16Array(alles.buffer, 0, n);
+      const puffer = ctx.createBuffer(1, n, 8000), kanal = puffer.getChannelData(0);
+      for (let i = 0; i < n; i++) kanal[i] = werte[i] / 32768;
+      const q = ctx.createBufferSource(); q.buffer = puffer; q.connect(ctx.destination);
+      wann = Math.max(wann, ctx.currentTime + 0.2);          // kleiner Vorrat gegen Stottern
+      q.start(wann); wann += n / 8000; summe += n;
+      if (summe > 2400) liveGehoert = Date.now();
+    }
+  } catch (e) { /* dann kommt der Durchgang wie bisher nach seinem Ende */ }
+  liveLaeuft = false;
+}
+
 // ---- Knoepfe
 $('sendeschalter').onclick = () => {
   const an = !Z.cfg.senden_erlaubt;
-  if (an && !confirm(t('Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als {0} in die Talkgroup {1}.', Z.cfg.rufzeichen, Z.cfg.tg))) return;
+  const frage = Z.cfg.netz === 'echolink' ? t('Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als {0} über EchoLink an {1} – bei einem Relais oder Link auch dort auf die Frequenz.', Z.cfg.rufzeichen, Z.ziel)
+    : t('Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als {0} in die Talkgroup {1}.', Z.cfg.netz === 'svx' ? (Z.cfg.svx_rufzeichen || Z.cfg.rufzeichen) : Z.cfg.rufzeichen, Z.ziel);
+  if (an && !confirm(frage)) return;
   sende('einstellungen', { senden_erlaubt: an });
 };
 $('verbinden').onclick = () => sende('verbinden');

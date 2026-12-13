@@ -28,6 +28,60 @@ A running game continues at the same place in the other language. The voice chos
 remembered per language. The setting is stored as `sprache` (`de` or `en`) in
 `settings.json`.
 
+## SvxLink / EchoLink instead of DMR
+
+Under **Radio network** the dashboard switches between **BrandMeister (DMR)**,
+**SvxReflector (SvxLink/EchoLink)** and **EchoLink (direct)**. The game runs over one network at a time; switching
+disconnects and turns the transmitter off, the running game stays as it is.
+
+With SvxReflector the program logs in to a reflector like an SvxLink node of its own and
+listens and talks in one talk group. EchoLink users join through any SvxLink node with the
+EchoLink module that sits in the same talk group.
+
+1. Ask the reflector's operator for a login name (often your callsign with a suffix) and a key.
+2. Enter reflector host, port (usually 5300), talk group and, if it differs from your callsign,
+   the login name.
+3. Enter the key and press **Store** – it is kept only in the macOS keychain.
+4. **Connect**, then arm the transmitter as usual.
+
+Good to know:
+
+- The reflector only tells which *node* is talking. The log and the answers therefore name the
+  node's callsign, not the individual EchoLink or radio user behind it.
+- Audio is Opus (needs `brew install opus`; the installer takes care of it). The voice stays
+  narrow-band (8 kHz), as on DMR.
+- The program speaks reflector protocol version 2 (login with a key). Current reflectors
+  still accept it; a reflector that insists on certificates (version 3 only) will not work.
+
+## EchoLink directly
+
+With **EchoLink (direct)** the program is an EchoLink station itself: it logs in to the EchoLink
+directory with your callsign and connects to one remote station – a repeater (`…-R`), a link
+(`…-L`), a conference (`*NAME*`) or a single station.
+
+1. Your callsign must be validated at EchoLink (echolink.org → Validation).
+2. Enter the remote station as callsign (e.g. `DB0XYZ-R`) or node number.
+3. Enter your EchoLink password and press **Store** – it is kept only in the macOS keychain.
+4. **Connect**, then arm the transmitter as usual.
+
+Good to know:
+
+- If the remote station is a repeater or link, everything the game master says goes on the air
+  there. Ask the repeater's operator first; a talking game on a repeater is not everybody's
+  taste.
+- The remote station sends its packets to UDP ports 5198 and 5199 of your internet connection.
+  Many routers let the answers through by themselves; if "does not answer" appears, forward
+  these two ports to the Mac or enter an EchoLink proxy (host name, password – public proxies
+  use `PUBLIC`). Behind a shared address (DS-Lite, mobile network) only a proxy works.
+- The EchoLink app must not be logged in with the same callsign at the same time.
+- EchoLink does not tell who is talking behind a repeater: the log shows the remote station's
+  callsign, and answers are not addressed to a callsign.
+- A repeater's own announcements arrive like any other voice. In mode "play automatically" the
+  game master may answer them with "I did not understand that" – for a repeater the mode
+  "only after my confirmation" is the safer choice.
+- If the remote station ends the connection, the program does not reconnect by itself.
+- Audio is GSM 06.10 (needs `brew install libgsm`; the installer takes care of it).
+
 ## Procedure for a game evening
 
 1. Enter the hotspot password (BrandMeister SelfCare) and press **Store** – it is then kept in
@@ -48,6 +102,8 @@ remembered per language. The setting is stored as `sprache` (`de` or `en`) in
 | `gamemaster/games/adventure.py` | adapter for `../adventure_de` (the original stays unchanged) |
 | `gamemaster/games/field_day.py` | Field Day – a small adventure of our own, easy, German and English |
 | `gamemaster/dmr_network.py` | login and voice packets (Homebrew/MMDVM protocol) |
+| `gamemaster/svx_network.py` | SvxReflector login and Opus voice packets (SvxLink/EchoLink) |
+| `gamemaster/echolink_network.py` | EchoLink station: directory login, connection, GSM voice packets, proxy |
 | `gamemaster/dmr_frames.py` | building and taking apart DMR voice bursts |
 | `gamemaster/vocoder.py` | AMBE+2 codec (exchangeable, e.g. for a DVSI stick) |
 | `gamemaster/speech.py` | speech output, recognition (whisper.cpp), command filter |

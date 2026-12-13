@@ -67,6 +67,8 @@ How Qwen3 (output), Whisper (input) and the vocoder (DMR) work in detail is expl
   recognition language, voice list and the dashboard itself change together; a running game
   continues at the same place in the other language
 - BrandMeister login; the hotspot password is kept only in the macOS keychain
+- Alternatively an SvxReflector (SvxLink network, EchoLink users via an SvxLink node) – switchable
+- Or EchoLink directly: the program connects as an EchoLink station to a repeater, link or conference
 - Master switch "Transmitter off / armed" – without it nothing goes on the air
 - Log of all transmissions with recognised text, command and playback
 - Play recognised commands automatically, confirm them first, or only show them
@@ -124,6 +126,14 @@ games are in [`radio_gamemaster/README.md`](radio_gamemaster/README.md).
 - English: tested locally only – automatic runs through the English game (350 of 350 points),
   switching languages in a running game, and spoken English commands through vocoder and
   recognition. Not yet tried on the air.
+- SvxReflector (SvxLink/EchoLink): tested only against a stand-in reflector written from the
+  SvxLink source – login, wrong key, sending, receiving, spoken commands and answers through
+  Opus. Not yet tried at a real reflector or with EchoLink users.
+- EchoLink (direct): tested only against a stand-in directory, remote station and proxy written
+  from the SvxLink source; the GSM frames were cross-checked with ffmpeg's own decoder. In the
+  real EchoLink network (13 Dec 2026): login, connection to the test server `*ECHOTEST*`, and an
+  announcement that came back as echo and was recognised. Not yet tried with a repeater or through
+  a proxy.
 - Still open: a game evening with several participants.
 
 ## Notes

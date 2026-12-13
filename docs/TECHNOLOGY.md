@@ -86,6 +86,40 @@ Two things that are not written anywhere prominently and cost time:
 - A talkgroup is only delivered to a hotspot if it is registered as a static talkgroup for it
   (or after the hotspot has transmitted in it itself).
 
+### The other way out: SvxReflector instead of DMR
+
+Switched to **SvxReflector**, the program does not use the vocoder or DMR frames at all.
+`gamemaster/svx_network.py` logs in to a reflector of the SvxLink network like a node of its own
+(reflector protocol version 2):
+
+1. TCP: `MsgProtoVer` → the reflector answers with a random challenge
+2. `MsgAuthResponse` – callsign and HMAC-SHA1 of the challenge with the key
+3. `MsgAuthOk`, `MsgServerInfo` (client ID, nodes, codecs) → `MsgNodeInfo`, `MsgSelectTG`
+4. UDP on the same port: one **Opus** frame of 20 ms per packet; `MsgUdpFlushSamples` ends an over
+
+Who is talking comes over TCP (`MsgTalkerStart`/`MsgTalkerStop`) and names the *node*. Opus
+packets do not depend on the sample rate, so the program encodes and decodes at 8 kHz while
+SvxLink works at 16 kHz – no resampling needed. EchoLink users take part through an SvxLink
+node with the EchoLink module in the same talk group.
+
+### And a third one: EchoLink directly
+
+`gamemaster/echolink_network.py` makes the program an EchoLink station:
+
+1. **Directory** (TCP 5200): one short connection per request. `l` + callsign + password + status
+   (`ONLINE`, `BUSY`, `OFF`) registers the station; `s` returns the station list with callsign,
+   node number and IP address of everyone who is logged in.
+2. **Connecting** (UDP 5199): RTCP packets with an SDES block (callsign and name) go to the remote
+   station until it answers with its own; afterwards every 10 s as a sign of life. An RTCP BYE
+   disconnects.
+3. **Voice** (UDP 5198): a 12-byte header (`C0 03`, sequence number) and four **GSM 06.10** frames
+   of 33 bytes – 80 ms per packet. There is no end-of-over signal; the packets simply stop, and
+   half a second of silence ends the over.
+
+The remote station always answers to ports 5198/5199 of the address listed in the directory.
+Where a router does not let that through, an **EchoLink proxy** takes over: one TCP connection
+that carries directory requests, control and voice packets in small framed blocks.
+
 ## 2. Whisper: speech input
 
 [whisper.cpp](https://github.com/ggerganov/whisper.cpp) – the local C++ version of OpenAI's
@@ -168,6 +202,8 @@ Whisper – they came out word for word.
 | Vocoder against real DMR frames (silence frames, there and back) | tested |
 | DMR bursts against HBlink reference | bit-exact |
 | Login at the real BrandMeister master | tested |
+| SvxReflector: login, Opus voice both ways | tested against a stand-in reflector only, not at a real one |
+| EchoLink direct: directory, connection, GSM voice both ways, proxy | tested against stand-ins; GSM frames cross-checked with ffmpeg; echo via `*ECHOTEST*` in the real network on 13 Dec 2026; repeater and proxy still open |
 | Chain output → vocoder → frames → Whisper | tested in self-test (German and English) |
 | Reception and transmission on the air (test group 4711, remote station HamTalk), German | tested on 10 Dec 2026 |
 | English on the air | still open |

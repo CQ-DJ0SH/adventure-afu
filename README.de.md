@@ -68,6 +68,8 @@ Wie Qwen3 (Ausgabe), Whisper (Eingabe) und der Vocoder (DMR) im Einzelnen arbeit
   Erkennungssprache, Stimmenliste und das Dashboard selbst wechseln gemeinsam; ein laufendes Spiel
   geht an derselben Stelle in der anderen Sprache weiter
 - BrandMeister-Anmeldung; das Hotspot-Passwort liegt nur im macOS-Schlüsselbund
+- Wahlweise ein SvxReflector (SvxLink-Netz, EchoLink-Teilnehmer über einen SvxLink-Knoten) – umschaltbar
+- Oder EchoLink direkt: Das Programm verbindet sich als EchoLink-Station mit einem Relais, Link oder einer Konferenz
 - Hauptschalter „Sender aus / scharf“ – ohne ihn geht nichts auf den Funk
 - Verlauf aller Funksprüche mit erkanntem Text, Befehl und Nachhören
 - Erkannte Befehle automatisch spielen, erst bestätigen oder nur anzeigen
@@ -125,6 +127,15 @@ Einzelheiten, der Ablauf für den Funkabend und das Anschließen eigener Spiele 
 - Englisch: bisher nur am Rechner geprüft – automatische Durchläufe durch das englische Spiel
   (350 von 350 Punkten), Umschalten im laufenden Spiel und gesprochene englische Befehle durch
   Vocoder und Erkennung. Auf dem Funk noch nicht ausprobiert.
+- SvxReflector (SvxLink/EchoLink): nur gegen einen nach dem SvxLink-Quelltext nachgebauten
+  Reflector geprüft – Anmeldung, falscher Schlüssel, Senden, Empfangen, gesprochene Befehle und
+  Antworten durch Opus. An einem echten Reflector und mit EchoLink-Teilnehmern noch nicht
+  ausprobiert.
+- EchoLink (direkt): nur gegen ein nach dem SvxLink-Quelltext nachgebautes Verzeichnis samt
+  Gegenstelle und Proxy geprüft; die GSM-Rahmen zusätzlich mit dem eigenen Dekoder von ffmpeg.
+  Im echten EchoLink-Netz (13.12.2026): Anmeldung, Verbindung zum Testserver `*ECHOTEST*` und eine
+  Ansage, die als Echo zurückkam und erkannt wurde. Mit einem Relais und über einen Proxy noch
+  nicht ausprobiert.
 - Noch offen: ein Spielabend mit mehreren Teilnehmern in der Talkgroup 2621.
 
 ## Hinweise

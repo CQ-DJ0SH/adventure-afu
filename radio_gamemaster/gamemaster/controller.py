@@ -11,7 +11,9 @@ import urllib.request
 
 import numpy as np
 
-from . import dmr_frames as dmr_rahmen, dmr_network as dmr_netz, games as spiele, i18n as texte, speech as sprache, vocoder
+from . import (dmr_frames as dmr_rahmen, dmr_network as dmr_netz, echolink_network as echolink_netz,
+               games as spiele, i18n as texte,
+               speech as sprache, svx_network as svx_netz, vocoder)
 from .i18n import RUFZEICHEN, aussprache, kennung_aus
 
 WURZEL = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -21,7 +23,18 @@ SCHLUESSELBUND = 'funk-spielleiter'          # bleibt: unter diesem Namen liegt 
 ALTE_NAMEN = {'Qwen3: erzaehler': 'Qwen3: narrator', 'Qwen3: erzaehlerin': 'Qwen3: narrator_female',
               'zahlenraten': 'number_guessing'}
 
+NETZE = ('dmr', 'svx', 'echolink')
+NETZNAMEN = {'dmr': 'BrandMeister (DMR)', 'svx': 'SvxReflector (SvxLink/EchoLink)', 'echolink': 'EchoLink (direkt)'}
+
 STANDARD = {
+    'netz': 'dmr',                   # 'dmr' (BrandMeister) | 'svx' (SvxReflector) | 'echolink' (direkt)
+    'echolink_ziel': '',             # Gegenstelle: Rufzeichen (z. B. DB0XYZ-R) oder Knotennummer
+    'echolink_proxy': '',            # leer = direkt; sonst Rechnername[:Port] eines EchoLink-Proxys
+    'echolink_proxy_passwort': 'PUBLIC',
+    'svx_server': '',                # Rechnername des SvxReflectors
+    'svx_port': 5300,
+    'svx_tg': 0,                     # Sprechgruppe am Reflector
+    'svx_rufzeichen': '',            # Anmeldename am Reflector; leer = das Rufzeichen
     'dmr_id': 0,                     # eigene DMR-ID, im Dashboard eintragen
     'rufzeichen': '',
     'hotspot_endung': '01',          # '' = DMR-ID selbst; '01'..'99' = eigener Hotspot-Eintrag
@@ -77,8 +90,14 @@ class Spielleiter:
         self.version = 0
         self.geaendert = threading.Condition()
         self.vocoder = vocoder.SoftwareVocoder()
-        self._stille = self.vocoder.kodiere(np.zeros(1600, dtype=np.int16))[5]   # ein Rahmen Stille
-        self.netz = dmr_netz.DmrNetz(self.vocoder, self._vom_netz)
+        self.vocoder.stille = self.vocoder.kodiere(np.zeros(1600, dtype=np.int16))[5]   # ein Rahmen Stille
+        self.opus = svx_netz.OpusCodec()
+        self.gsm = echolink_netz.GsmCodec()
+        self.netze = {'dmr': dmr_netz.DmrNetz(self.vocoder, self._vom_netz),
+                      'svx': svx_netz.SvxNetz(self.opus, self._vom_netz),
+                      'echolink': echolink_netz.EchoLinkNetz(self.gsm, self._vom_netz)}
+        if self.cfg['netz'] not in NETZE:
+            self.cfg['netz'] = 'dmr'
         self.erkennung = sprache.Erkennung(os.path.join(WURZEL, 'models', 'ggml-large-v3-turbo.bin'))
         self.spiel = None
         self.spiel_name = ''
@@ -111,6 +130,22 @@ class Spielleiter:
         threading.Thread(target=self._sendearbeit, name='sender', daemon=True).start()
         if self.erkennung.verfuegbar:
             threading.Thread(target=self.erkennung.starte, daemon=True).start()
+
+    @property
+    def netz(self):
+        """Das gewaehlte Funknetz: BrandMeister-DMR oder SvxReflector."""
+        return self.netze[self.cfg['netz']]
+
+    @property
+    def codec(self):
+        """Der Sprach-Codec des gewaehlten Netzes (AMBE+2 oder Opus)."""
+        return {'svx': self.opus, 'echolink': self.gsm}.get(self.cfg['netz'], self.vocoder)
+
+    def _ziel(self):
+        """Wohin gesendet wird: Talkgroup, Sprechgruppe oder EchoLink-Gegenstelle."""
+        if self.cfg['netz'] == 'echolink':
+            return self.netz.gegenstelle if self.netz.verbunden else self.cfg['echolink_ziel']
+        return int(self.cfg['svx_tg'] if self.cfg['netz'] == 'svx' else self.cfg['tg'])
 
     # ---------------------------------------------------------------- Zustand
     def _neu(self):
@@ -148,7 +183,11 @@ class Spielleiter:
                 'cfg': self.cfg,
                 'passwort_gespeichert': self._hat_passwort,
                 'verbindung': {'zustand': self.netz.zustand, 'fehler': self._(self.netz.fehler)},
-                'vocoder': self.vocoder.name,
+                'vocoder': self.codec.name,
+                'netze': NETZE,
+                'ziel': self._ziel(),
+                'opus': self.opus.verfuegbar,
+                'gsm': self.gsm.verfuegbar,
                 'erkennung': {'bereit': bool(self.erkennung.prozess and self.erkennung.prozess.poll() is None),
                               'verfuegbar': self.erkennung.verfuegbar, 'fehler': self._(self.erkennung.fehler)},
                 'sprachmodell': {'gewaehlt': self.cfg['stimme'].startswith(sprache.NEURAL),
@@ -175,10 +214,20 @@ class Spielleiter:
     def setze(self, werte):
         with self.sperre:
             altes_rufzeichen, alte_sprache = self.cfg['rufzeichen'], self.cfg['sprache']
+            altes_netz = self.cfg['netz']
             for k, v in werte.items():
                 if k in STANDARD:
                     self.cfg[k] = type(STANDARD[k])(v)
             self.cfg['rufzeichen'] = self.cfg['rufzeichen'].strip().upper()
+            self.cfg['svx_rufzeichen'] = self.cfg['svx_rufzeichen'].strip().upper()
+            self.cfg['svx_server'] = self.cfg['svx_server'].strip()
+            self.cfg['echolink_ziel'] = self.cfg['echolink_ziel'].strip().upper()
+            self.cfg['echolink_proxy'] = self.cfg['echolink_proxy'].strip()
+            if self.cfg['netz'] not in NETZE:
+                self.cfg['netz'] = altes_netz
+            netzwechsel = self.cfg['netz'] != altes_netz
+            if netzwechsel:
+                self.cfg['senden_erlaubt'] = False     # nie ungefragt im anderen Netz senden
             # Neues Rufzeichen: die Rufzeichennennung passend dazu neu bilden
             if self.cfg['sprache'] not in texte.SPRACHEN:
                 self.cfg['sprache'] = alte_sprache
@@ -191,7 +240,11 @@ class Spielleiter:
                 json.dump(self.cfg, f, indent=1, ensure_ascii=False)
         if str(werte.get('stimme', '')).startswith(sprache.NEURAL):
             threading.Thread(target=self._lade_stimme, daemon=True).start()
-        if 'dmr_id' in werte:
+        if netzwechsel:
+            self.netze[altes_netz].trenne()
+            self.hinweis(self._('Funknetz: %s. Der Sender ist aus.')
+                         % self._(NETZNAMEN[self.cfg['netz']]))
+        if {'dmr_id', 'netz', 'rufzeichen', 'svx_rufzeichen', 'svx_server'} & set(werte):
             self._hat_passwort = bool(self._passwort())
         self._weckruf.set()
         self._neu()
@@ -245,10 +298,21 @@ class Spielleiter:
             self.hinweis(self._('Sprachmodell bereit.') if ok else self._('Sprachmodell: ') + self._(self.neural.fehler))
 
     # -------------------------------------------------------------- Anmeldung
+    def svx_rufzeichen(self):
+        return self.cfg['svx_rufzeichen'] or self.cfg['rufzeichen']
+
+    def _konto(self):
+        """Name, unter dem das Passwort des gewaehlten Netzes im Schluesselbund liegt."""
+        if self.cfg['netz'] == 'svx':
+            return 'svx:%s@%s' % (self.svx_rufzeichen(), self.cfg['svx_server'].lower())
+        if self.cfg['netz'] == 'echolink':
+            return 'echolink:%s' % self.cfg['rufzeichen']
+        return str(self.cfg['dmr_id'])
+
     def _passwort(self):
         try:
             r = subprocess.run(['security', 'find-generic-password', '-s', SCHLUESSELBUND,
-                                '-a', str(self.cfg['dmr_id']), '-w'],
+                                '-a', self._konto(), '-w'],
                                capture_output=True, text=True, timeout=10)
         except (OSError, subprocess.SubprocessError):
             return ''
@@ -256,7 +320,7 @@ class Spielleiter:
 
     def speichere_passwort(self, passwort):
         subprocess.run(['security', 'add-generic-password', '-U', '-s', SCHLUESSELBUND,
-                        '-a', str(self.cfg['dmr_id']), '-w', passwort], check=True, timeout=10)
+                        '-a', self._konto(), '-w', passwort], check=True, timeout=10)
         self._hat_passwort = True
         self._neu()
 
@@ -265,6 +329,10 @@ class Spielleiter:
         return int(str(self.cfg['dmr_id']) + endung.zfill(2)) if endung else int(self.cfg['dmr_id'])
 
     def verbinde(self):
+        if self.cfg['netz'] == 'svx':
+            return self._verbinde_svx()
+        if self.cfg['netz'] == 'echolink':
+            return self._verbinde_echolink()
         if not int(self.cfg['dmr_id']) or not self.cfg['rufzeichen'].strip():
             self.hinweis(self._('Bitte zuerst DMR-ID und Rufzeichen eintragen.'))
             return
@@ -276,8 +344,37 @@ class Spielleiter:
         self.netz.verbinde(c['server'], self.hotspot_id(), c['dmr_id'], c['rufzeichen'], passwort,
                            c['tg'], round(float(c['frequenz_mhz']) * 1e6))
 
+    def _verbinde_svx(self):
+        c = self.cfg
+        if not self.opus.verfuegbar:
+            self.hinweis(self._('Opus-Bibliothek fehlt (brew install opus)'))
+            return
+        if not c['svx_server'] or not self.svx_rufzeichen() or not int(c['svx_tg']):
+            self.hinweis(self._('Bitte zuerst Reflector, Rufzeichen und Sprechgruppe eintragen.'))
+            return
+        schluessel = self._passwort()
+        if not schluessel:
+            self.hinweis(self._('Kein Reflector-Schlüssel gespeichert.'))
+            return
+        self.netz.verbinde(c['svx_server'], c['svx_port'], self.svx_rufzeichen(), schluessel, c['svx_tg'])
+
+    def _verbinde_echolink(self):
+        c = self.cfg
+        if not self.gsm.verfuegbar:
+            self.hinweis(self._('GSM-Bibliothek fehlt (brew install libgsm)'))
+            return
+        if not c['rufzeichen'] or not c['echolink_ziel']:
+            self.hinweis(self._('Bitte zuerst Rufzeichen und Gegenstelle eintragen.'))
+            return
+        passwort = self._passwort()
+        if not passwort:
+            self.hinweis(self._('Kein EchoLink-Passwort gespeichert.'))
+            return
+        self.netz.verbinde(c['rufzeichen'], passwort, c['echolink_ziel'], proxy=c['echolink_proxy'],
+                           proxy_passwort=c['echolink_proxy_passwort'])
+
     def trenne(self):
-        self.netz.trenne()
+        threading.Thread(target=self.netz.trenne, daemon=True).start()     # Abmelden kann dauern
 
     # ------------------------------------------------------------------ Spiel
     def starte_spiel(self, name=None):
@@ -508,6 +605,7 @@ class Spielleiter:
         code = self.cfg['sprache']
         teile = sprache.stuecke(aussprache(text, code))
         stimme, tempo = self.cfg['stimme'], self.cfg['tempo']
+        netz, codec = self.netz, self.codec            # ein Netzwechsel trifft erst den naechsten Durchgang
         eintrag = self._eintrag('tx', text=text, clips=[], dauer=0.0,
                                 status='sendet' if funk else 'lokal', quelle=auftrag['quelle'])
         schlange, halt, fehler = queue.Queue(), threading.Event(), []
@@ -520,10 +618,10 @@ class Spielleiter:
                     pcm = sprache.sprich_stueck(teil, stimme, tempo, self.neural, SPEICHER, code)
                     if nr == 0:                          # Vorlauf: Funkgeraete oeffnen verzoegert
                         pcm = np.concatenate([np.zeros(sprache.RATE // 4, dtype=np.int16), pcm])
-                    rahmen = self.vocoder.kodiere(pcm)
+                    rahmen = codec.kodiere(pcm)
                     # Mithoer-Clip: genau das, was ein Funkgeraet aus den Rahmen macht
                     clip = 'c%d_%d' % (auftrag['id'], nr)
-                    self.clips[clip] = sprache.wav_bytes(vocoder.dekodiere_alle(self.vocoder, rahmen))
+                    self.clips[clip] = sprache.wav_bytes(vocoder.dekodiere_alle(codec, rahmen))
                     eintrag['clips'].append(clip)
                     eintrag['dauer'] += len(rahmen) * 0.02
                     schlange.put(rahmen)
@@ -558,15 +656,19 @@ class Spielleiter:
                         if luecke > 250:
                             fehler.append(RuntimeError('Sprachausgabe kam nicht nach'))
                             return
-                        yield self._stille
+                        yield codec.stille
 
         ok = False
         if erste is not None:
             self.sendet = {'id': eintrag['id'], 'text': text, 'dauer': len(text) / 14, 'seit': time.time()}
             self._neu()
-            ok = self.netz.sende(strom())
+            ok = netz.sende(strom())
         halt.set()
         eintrag['status'] = 'gesendet' if ok and not fehler else 'abgebrochen'
+        if not ok and not fehler:                        # festhalten, warum: von Hand oder vom Netz
+            grund = ('von Hand gestoppt' if netz.abbruch.is_set() else
+                     getattr(netz, 'sendefehler', '') or 'die Verbindung war nicht mehr da')
+            self.hinweis(self._('Sendung abgebrochen: %s.') % self._(grund))
         if fehler:
             raise fehler[0]
 
@@ -607,6 +709,11 @@ class Spielleiter:
         elif art == 'verbindung':
             if d['fehler']:
                 self.hinweis(self._('Verbindung: ') + self._(d['fehler']))
+            elif d['zustand'] == 'verbunden' and self.cfg['netz'] == 'echolink':
+                self.hinweis(self._('Über EchoLink mit %s verbunden.') % self.netz.gegenstelle)
+            elif d['zustand'] == 'verbunden' and self.cfg['netz'] == 'svx':
+                self.hinweis(self._('Am Reflector angemeldet als %s, Sprechgruppe %d.')
+                             % (self.svx_rufzeichen(), int(self.cfg['svx_tg'])))
             elif d['zustand'] == 'verbunden':
                 self.hinweis(self._('Am Master angemeldet als %s.') % self.hotspot_id())
                 threading.Thread(target=self._pruefe_abo, daemon=True).start()
@@ -620,8 +727,30 @@ class Spielleiter:
             self._rx_schlange.put((d['quelle'], pcm))
         self._neu()
 
+    def live_empfang(self):
+        """Der laufende Durchgang als Folge von PCM-Stuecken (int16, 8 kHz), waehrend er hereinkommt."""
+        netz, gesendet = self.netz, 0
+        ende = time.monotonic() + 2
+        while netz._rx is None and time.monotonic() < ende:      # die Anzeige kann dem Ton vorauseilen
+            time.sleep(0.03)
+        rx = netz._rx
+        if rx is not None:
+            gesendet = max(0, len(rx.pcm) - 25)                  # spaet dazugekommen: nur die letzte halbe Sekunde nachholen
+        while rx is not None:
+            teile = rx.pcm[gesendet:]
+            if teile:
+                gesendet += len(teile)
+                yield np.concatenate(teile).astype('<i2').tobytes()
+            elif netz._rx is not rx:
+                return
+            else:
+                time.sleep(0.04)
+
     def lokaler_funkspruch(self, pcm, absender='LOKAL'):
         """Test ohne Funk: Mikrofon-Aufnahme laeuft durch Vocoder und DMR-Rahmen wie ein echter Durchgang."""
+        if self.cfg['netz'] != 'dmr' and self.codec.verfuegbar:     # hier: durch Opus oder GSM statt durch DMR
+            self._rx_schlange.put((absender, vocoder.dekodiere_alle(self.codec, self.codec.kodiere(pcm))))
+            return
         rahmen = self.vocoder.kodiere(pcm)
         dekoder = self.vocoder.neuer_dekoder()
         teile = []
@@ -648,6 +777,13 @@ class Spielleiter:
             except (OSError, ValueError):
                 pass
         return str(dmr_id), ''
+
+    def _absender(self, rufzeichen):
+        """Wer als Absender eines Befehls genannt wird. Ueber EchoLink kommt alles von der einen
+        Gegenstelle – ihr Rufzeichen vor jeder Antwort zu nennen, sagt den Mitspielern nichts."""
+        if self.cfg['netz'] == 'echolink' and rufzeichen == self.netz.gegenstelle:
+            return ''
+        return rufzeichen
 
     def _empfangsarbeit(self):
         while True:
@@ -703,7 +839,7 @@ class Spielleiter:
             elif self.cfg['modus'] == 'auto':
                 eintrag['status'] = 'gespielt'
                 self._neu()
-                self.spiele_befehl(eintrag['befehl'], rufzeichen)
+                self.spiele_befehl(eintrag['befehl'], self._absender(rufzeichen))
             else:
                 eintrag['status'] = 'offen'
         self._neu()
@@ -718,7 +854,7 @@ class Spielleiter:
             eintrag['befehl'] = befehl
             eintrag['status'] = 'gespielt'
             self._neu()
-            self.spiele_befehl(befehl, eintrag['rufzeichen'])
+            self.spiele_befehl(befehl, self._absender(eintrag['rufzeichen']))
         else:
             eintrag['status'] = 'verworfen'
             self._neu()
@@ -730,7 +866,8 @@ class Spielleiter:
         self.lokaler_funkspruch(pcm, 'PROBE')
 
     def stopp(self):
-        self.netz.trenne()
+        for netz in self.netze.values():
+            netz.trenne()
         self.erkennung.stopp()
         self.neural.stopp()
         if self.spiel:

@@ -86,6 +86,41 @@ Zwei Dinge, die nirgends groß stehen und Zeit gekostet haben:
 - Eine Talkgroup wird einem Hotspot nur zugestellt, wenn sie für ihn als statische Talkgroup
   eingetragen ist (oder nachdem er selbst darin gesendet hat).
 
+### Der andere Weg hinaus: SvxReflector statt DMR
+
+Auf **SvxReflector** umgeschaltet, braucht das Programm weder Vocoder noch DMR-Rahmen.
+`gamemaster/svx_network.py` meldet sich an einem Reflector des SvxLink-Netzes wie ein eigener
+Knoten an (Reflector-Protokoll Version 2):
+
+1. TCP: `MsgProtoVer` → der Reflector antwortet mit einer zufälligen Aufgabe (Challenge)
+2. `MsgAuthResponse` – Rufzeichen und HMAC-SHA1 der Aufgabe mit dem Schlüssel
+3. `MsgAuthOk`, `MsgServerInfo` (Client-Kennung, Knoten, Codecs) → `MsgNodeInfo`, `MsgSelectTG`
+4. UDP am selben Port: je Paket ein **Opus**-Rahmen von 20 ms; `MsgUdpFlushSamples` beendet
+   einen Durchgang
+
+Wer spricht, kommt über TCP (`MsgTalkerStart`/`MsgTalkerStop`) und nennt den *Knoten*.
+Opus-Pakete hängen nicht von der Abtastrate ab: Das Programm kodiert und dekodiert mit 8 kHz,
+SvxLink rechnet mit 16 kHz – umgerechnet werden muss nichts. EchoLink-Teilnehmer spielen über
+einen SvxLink-Knoten mit EchoLink-Modul in derselben Sprechgruppe mit.
+
+### Und ein dritter: EchoLink direkt
+
+`gamemaster/echolink_network.py` macht das Programm zur EchoLink-Station:
+
+1. **Verzeichnis** (TCP 5200): je Anfrage eine kurze Verbindung. `l` + Rufzeichen + Passwort +
+   Status (`ONLINE`, `BUSY`, `OFF`) trägt die Station ein; `s` liefert die Stationsliste mit
+   Rufzeichen, Knotennummer und IP-Adresse aller Angemeldeten.
+2. **Verbindungsaufbau** (UDP 5199): RTCP-Pakete mit einem SDES-Block (Rufzeichen und Name) gehen
+   an die Gegenstelle, bis sie mit ihrem eigenen antwortet; danach alle 10 s als Lebenszeichen.
+   Ein RTCP-BYE trennt.
+3. **Sprache** (UDP 5198): ein 12-Byte-Kopf (`C0 03`, Folgenummer) und vier **GSM-06.10**-Rahmen
+   zu 33 Byte – 80 ms je Paket. Ein Ende des Durchgangs wird nicht gemeldet; die Pakete hören
+   einfach auf, und eine halbe Sekunde Stille beendet den Durchgang.
+
+Die Gegenstelle antwortet immer an die Ports 5198/5199 der Adresse, die im Verzeichnis steht.
+Wo ein Router das nicht durchlässt, übernimmt ein **EchoLink-Proxy**: eine TCP-Verbindung, die
+Verzeichnisanfragen, Steuer- und Sprachpakete in kleinen gerahmten Blöcken trägt.
+
 ## 2. Whisper: die Spracheingabe
 
 Aus dem dekodierten Funkspruch macht [whisper.cpp](https://github.com/ggerganov/whisper.cpp)
@@ -166,6 +201,8 @@ dann von Whisper mitgeschrieben – sie kamen wortgenau wieder heraus.
 | Vocoder gegen echte DMR-Rahmen (Stille-Rahmen, Hin- und Rückweg) | geprüft |
 | DMR-Bursts gegen HBlink-Referenz | bitgenau |
 | Anmeldung am echten BrandMeister-Master | geprüft |
+| SvxReflector: Anmeldung, Opus-Sprache in beide Richtungen | nur gegen einen nachgebauten Reflector geprüft, nicht an einem echten |
+| EchoLink direkt: Verzeichnis, Verbindung, GSM-Sprache in beide Richtungen, Proxy | gegen Nachbauten geprüft; GSM-Rahmen mit ffmpeg gegengeprüft; Echo über `*ECHOTEST*` im echten Netz am 13.12.2026; Relais und Proxy noch offen |
 | Kette Ausgabe → Vocoder → Rahmen → Whisper | im Selbsttest geprüft |
 | Empfang und Senden im Funkbetrieb (Testgruppe 4711, Gegenstelle HamTalk) | geprüft am 10.12.2026 |
 | Spielabend mit mehreren Teilnehmern | noch offen |
