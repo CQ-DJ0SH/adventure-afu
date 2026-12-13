@@ -1,12 +1,13 @@
-# Adventure auf Deutsch – als Funkspiel über DMR
+# Adventure auf Deutsch – als Funkspiel im Amateurfunk
 
 🇬🇧 [English version](README.md)
 
 Das klassische Höhlen-Abenteuer von Will Crowther und Don Woods (Colossal Cave, 350 Punkte),
-auf Deutsch – und als Gemeinschaftsspiel für eine DMR-Talkgroup: Die Mitspieler sprechen ihre
-Befehle ins Funkgerät, ein „Funk-Spielleiter“ versteht sie, spielt den Zug und sagt die Antwort
-des Spiels wieder auf dem Kanal an. Spiel, Ansagen, Spracherkennung und Dashboard lassen sich
-zwischen **Deutsch und Englisch** umschalten – auch mitten im Spiel.
+auf Deutsch – und als Gemeinschaftsspiel auf dem Funk: Die Mitspieler sprechen ihre Befehle
+ins Funkgerät, ein „Funk-Spielleiter“ versteht sie, spielt den Zug und sagt die Antwort des
+Spiels wieder auf dem Kanal an. Das geht über **DMR, SvxLink, EchoLink oder ein gewöhnliches
+FM-Funkgerät**. Spiel, Ansagen, Spracherkennung und Dashboard lassen sich zwischen **Deutsch
+und Englisch** umschalten – auch mitten im Spiel.
 
 ![Dashboard des Funk-Spielleiters](docs/dashboard.png)
 
@@ -44,22 +45,40 @@ deutschen Texten. Die englischen Originalwörter funktionieren weiterhin. Mehr z
 | Ordner | Inhalt |
 |---|---|
 | [`adventure_de/`](adventure_de/LIESMICH.md) | Das Spiel selbst: deutsche Python-Fassung von Adventure, auch allein im Terminal spielbar |
-| [`radio_gamemaster/`](radio_gamemaster/README.de.md) | Spracheingabe und -ausgabe über DMR (BrandMeister) mit Spielleiter-Dashboard im Browser |
+| [`radio_gamemaster/`](radio_gamemaster/README.de.md) | Spracheingabe und -ausgabe über das Funknetz deiner Wahl, mit Spielleiter-Dashboard im Browser |
+
+## Vier Wege auf den Funk
+
+Der Spielleiter erreicht die Mitspieler auf einem von vier Wegen, umschaltbar im Dashboard:
+
+| Weg | Was es ist |
+|---|---|
+| **DMR** (BrandMeister) | das Programm meldet sich wie ein Hotspot an und spielt in einer Talkgroup |
+| **SvxLink** (SvxReflector) | es meldet sich an einem Reflector des SvxLink-Netzes an und spielt in einer Sprechgruppe |
+| **EchoLink** (direkt) | es ist selbst eine EchoLink-Station und verbindet sich mit einem Relais, Link oder einer Konferenz |
+| **FM-Funkgerät** ([tmv71-remote](https://github.com/CQ-DJ0SH/tmv71-remote)) | es hört dein eigenes Kenwood TM-V71 mit und drückt dessen Sendetaste |
+
+Beim Umschalten wird getrennt und der Sender ausgeschaltet; das laufende Spiel bleibt. Die
+Einzelheiten und die Schritte für jeden Weg stehen im
+[README des Spielleiters](radio_gamemaster/README.de.md).
 
 ## So läuft ein Funkspruch durch
+
+Das Beispiel ist DMR; die anderen Wege unterscheiden sich nur in den Schritten 1, 2 und 6.
 
 1. **Empfang** – Das Programm meldet sich selbst als Hotspot am BrandMeister-Master an
    (Homebrew/MMDVM-Protokoll) und empfängt die Sprachpakete der Talkgroup.
 2. **Decodieren** – Die AMBE+2-Sprache wird per Software-Vocoder (`blip25-vocoder`) zu Ton.
+   SvxLink nutzt Opus, EchoLink GSM 06.10, das FM-Funkgerät gewöhnlichen Ton über WebRTC.
 3. **Erkennen** – `whisper.cpp` (Modell large-v3-turbo, lokal) schreibt den Funkspruch mit.
 4. **Befehl filtern** – Aus „Hier ist DK1FO, nimm die Lampe, kommen“ wird „nimm Lampe“.
 5. **Spielen** – Der Befehl geht ins Spiel (automatisch oder nach Bestätigung des Spielleiters).
 6. **Ansagen** – Die Antwort wird gesprochen (Qwen3-TTS oder macOS-Stimme), in AMBE+2 codiert
    und als DMR-Durchgang in die Talkgroup gesendet.
 
-Alles läuft lokal auf dem Mac; nur die DMR-Pakete gehen zum Master.
+Alles läuft lokal auf dem Mac; nur die Sprachpakete gehen ins gewählte Netz.
 
-Wie Qwen3 (Ausgabe), Whisper (Eingabe) und der Vocoder (DMR) im Einzelnen arbeiten, erklärt
+Wie Qwen3 (Ausgabe), Whisper (Eingabe), der Vocoder (DMR) und die drei anderen Wege im Einzelnen arbeiten, erklärt
 [docs/TECHNOLOGY.de.md](docs/TECHNOLOGY.de.md).
 
 ## Was das Dashboard kann
@@ -70,6 +89,8 @@ Wie Qwen3 (Ausgabe), Whisper (Eingabe) und der Vocoder (DMR) im Einzelnen arbeit
 - BrandMeister-Anmeldung; das Hotspot-Passwort liegt nur im macOS-Schlüsselbund
 - Wahlweise ein SvxReflector (SvxLink-Netz, EchoLink-Teilnehmer über einen SvxLink-Knoten) – umschaltbar
 - Oder EchoLink direkt: Das Programm verbindet sich als EchoLink-Station mit einem Relais, Link oder einer Konferenz
+- Oder das eigene FM-Funkgerät: Über [tmv71-remote](https://github.com/CQ-DJ0SH/tmv71-remote) hört das
+  Programm ein Kenwood TM-V71 mit und drückt dessen Sendetaste
 - Hauptschalter „Sender aus / scharf“ – ohne ihn geht nichts auf den Funk
 - Verlauf aller Funksprüche mit erkanntem Text, Befehl und Nachhören
 - Erkannte Befehle automatisch spielen, erst bestätigen oder nur anzeigen
@@ -136,6 +157,10 @@ Einzelheiten, der Ablauf für den Funkabend und das Anschließen eigener Spiele 
   Im echten EchoLink-Netz (13.12.2026): Anmeldung, Verbindung zum Testserver `*ECHOTEST*` und eine
   Ansage, die als Echo zurückkam und erkannt wurde. Mit einem Relais und über einen Proxy noch
   nicht ausprobiert.
+- Funkgerät (tmv71-remote): nur gegen eine nach dem Quelltext von tmv71-remote nachgebaute
+  Fernsteuerung geprüft – Zustand, Sendetaste, Ton in beide Richtungen über WebRTC, gesprochene
+  Befehle und Antworten, Abbruch, Verbindungsabriss. Mit dem echten Funkgerät noch nicht
+  ausprobiert.
 - Noch offen: ein Spielabend mit mehreren Teilnehmern in der Talkgroup 2621.
 
 ## Hinweise

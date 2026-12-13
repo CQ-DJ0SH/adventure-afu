@@ -121,6 +121,28 @@ Die Gegenstelle antwortet immer an die Ports 5198/5199 der Adresse, die im Verze
 Wo ein Router das nicht durchlässt, übernimmt ein **EchoLink-Proxy**: eine TCP-Verbindung, die
 Verzeichnisanfragen, Steuer- und Sprachpakete in kleinen gerahmten Blöcken trägt.
 
+### Und ein vierter: das eigene Funkgerät
+
+`gamemaster/radio_network.py` benutzt [tmv71-remote](https://github.com/CQ-DJ0SH/tmv71-remote),
+eine Browser-Fernsteuerung für das Kenwood TM-V71 an einem Raspberry Pi, so wie ein
+Browserfenster es tut:
+
+1. **Ton** über WebRTC: `POST /api/webrtc/offer` tauscht Angebot und Antwort (ohne Trickle-ICE);
+   Opus läuft in beide Richtungen. Die Bibliothek ist `aiortc`; das Programm gibt ihr 8-kHz-PCM
+   in 20-ms-Stücken und rechnet den Empfang auf 8 kHz um.
+2. **Sendetaste**: `POST /api/ptt` mit `transmit` und einer Kennung des Fensters. tmv71-remote
+   lässt nur den Ton des Fensters durch, das die Taste gedrückt hat, und nur solange sie
+   gedrückt ist.
+3. **Zustand**: Der WebSocket `/ws` schickt bei jeder Änderung den ganzen Gerätezustand –
+   Frequenzen, Rauschsperre, Sendezustand. Er muss offen bleiben: Ohne Teilnehmer dort lässt
+   tmv71-remote eine gedrückte Sendetaste nach vier Sekunden los.
+
+FM kennt keine Sprecherkennung und kein Zeichen für das Ende eines Durchgangs. Ein Durchgang
+beginnt nach drei 20-ms-Rahmen über der Ansprechschwelle und endet nach 0,9 s darunter; 0,2 s
+vor dem Ansprechen bleiben erhalten, damit die erste Silbe nicht fehlt. Während das Programm
+sendet und 0,6 s danach gilt nichts als Empfang. Das Loslassen der Sendetaste wird viermal
+versucht.
+
 ## 2. Whisper: die Spracheingabe
 
 Aus dem dekodierten Funkspruch macht [whisper.cpp](https://github.com/ggerganov/whisper.cpp)
@@ -203,6 +225,7 @@ dann von Whisper mitgeschrieben – sie kamen wortgenau wieder heraus.
 | Anmeldung am echten BrandMeister-Master | geprüft |
 | SvxReflector: Anmeldung, Opus-Sprache in beide Richtungen | nur gegen einen nachgebauten Reflector geprüft, nicht an einem echten |
 | EchoLink direkt: Verzeichnis, Verbindung, GSM-Sprache in beide Richtungen, Proxy | gegen Nachbauten geprüft; GSM-Rahmen mit ffmpeg gegengeprüft; Echo über `*ECHOTEST*` im echten Netz am 13.12.2026; Relais und Proxy noch offen |
+| Funkgerät über tmv71-remote: Zustand, Sendetaste, WebRTC-Ton in beide Richtungen | nur gegen eine nachgebaute Fernsteuerung geprüft, nicht mit dem echten Funkgerät |
 | Kette Ausgabe → Vocoder → Rahmen → Whisper | im Selbsttest geprüft |
 | Empfang und Senden im Funkbetrieb (Testgruppe 4711, Gegenstelle HamTalk) | geprüft am 10.12.2026 |
 | Spielabend mit mehreren Teilnehmern | noch offen |

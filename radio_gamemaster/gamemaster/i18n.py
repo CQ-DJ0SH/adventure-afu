@@ -120,6 +120,24 @@ EN = {
         'The reflector does not offer Opus',
     'EchoLink (direkt)':
         'EchoLink (direct)',
+    'Funkgerät (tmv71-remote)':
+        'Radio (tmv71-remote)',
+    'WebRTC-Bibliothek fehlt (zsh install.command)':
+        'WebRTC library missing (zsh install.command)',
+    'Bitte zuerst Rufzeichen und die Adresse der Fernsteuerung eintragen.':
+        'Please enter callsign and the address of the remote control first.',
+    'Mit dem Funkgerät verbunden, Sendefrequenz %s.':
+        'Connected to the radio, transmit frequency %s.',
+    'In der Fernsteuerung ist der Ton ausgeschaltet':
+        'Audio is switched off in the remote control',
+    'Die Tonverbindung zur Fernsteuerung kommt nicht zustande':
+        'The audio connection to the remote control cannot be established',
+    'Die Tonverbindung zur Fernsteuerung ist abgerissen':
+        'The audio connection to the remote control was lost',
+    'Die Fernsteuerung hat das Funkgerät verloren':
+        'The remote control has lost the radio',
+    'Vom Funkgerät kommt dauernd Ton: Die Rauschsperre ist offen oder die Ansprechschwelle zu niedrig.':
+        'There is continuous audio from the radio: the squelch is open or the trigger level is too low.',
     'GSM-Bibliothek fehlt (brew install libgsm)':
         'GSM library missing (brew install libgsm)',
     'Bitte zuerst Rufzeichen und Gegenstelle eintragen.':
@@ -161,6 +179,11 @@ SCHRITTE_EN = {'Anmeldung': 'Login', 'Passwort': 'Password', 'Stationsdaten': 'S
 
 # Meldungen mit eingesetzten Werten
 MUSTER_EN = [
+    (re.compile('Die Fernsteuerung erreicht das Funkgerät nicht \\((.*)\\)'),
+     lambda m: 'The remote control cannot reach the radio (%s)' % m.group(1).replace('ausgeschaltet?', 'switched off?')),
+    (re.compile('Der Zustandskanal der Fernsteuerung ist abgerissen(.*)'), 'The status channel of the remote control was lost\\1'),
+    (re.compile('Achtung: Sendetaste ließ sich nicht lösen: (.*)'), 'Warning: could not release the PTT: \\1'),
+    (re.compile('Sendetaste ließ sich nicht lösen: (.*)'), 'Could not release the PTT: \\1'),
     (re.compile('Sprachdienst: (.*)'), 'Voice service: \\1'),
     (re.compile('Erkennung fehlgeschlagen: (.*)'), 'Recognition failed: \\1'),
     (re.compile('Interner Fehler im Empfang: (.*)'), 'Internal error in reception: \\1'),

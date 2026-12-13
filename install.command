@@ -91,6 +91,8 @@ fi
 "$ZIEL/.venv/bin/python" -m pip install --quiet -r "$ZIEL/requirements.txt"
 "$ZIEL/.venv/bin/python" -c "import numpy, dmr_utils3, blip25_vocoder, bitarray, bitstring" \
   || fehler "$(t "Die Python-Pakete ließen sich nicht laden." "The Python packages could not be loaded.")"
+"$ZIEL/.venv/bin/python" -c "import aiortc, websockets" 2>/dev/null \
+  || t "  WebRTC ließ sich nicht laden – das Funkgerät über tmv71-remote geht dann nicht, alles andere schon." "  WebRTC could not be loaded – the radio via tmv71-remote will not work then, everything else will."
 ok "$(t "Pakete installiert (Vocoder, DMR, numpy)" "Packages installed (vocoder, DMR, numpy)")"
 echo
 

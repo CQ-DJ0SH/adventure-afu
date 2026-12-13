@@ -94,7 +94,7 @@ header select#sprache { width: auto; padding: 3px 6px; font-size: 12px; }
   <div>
     <section>
       <h2>Funknetz</h2>
-      <select id="netz" data-cfg title="Über welches Netz das Spiel läuft. Beim Umschalten wird getrennt und der Sender ausgeschaltet."><option value="dmr">BrandMeister (DMR)</option><option value="svx">SvxReflector (SvxLink/EchoLink)</option><option value="echolink">EchoLink (direkt)</option></select>
+      <select id="netz" data-cfg title="Über welches Netz das Spiel läuft. Beim Umschalten wird getrennt und der Sender ausgeschaltet."><option value="dmr">BrandMeister (DMR)</option><option value="svx">SvxReflector (SvxLink/EchoLink)</option><option value="echolink">EchoLink (direkt)</option><option value="funk">Funkgerät (tmv71-remote)</option></select>
       <div class="zeile">
         <div class="nur_dmr"><label for="dmr_id">DMR-ID</label><input type="number" id="dmr_id" data-cfg></div>
         <div><label for="rufzeichen">Rufzeichen</label><input type="text" id="rufzeichen" data-cfg></div>
@@ -114,18 +114,27 @@ header select#sprache { width: auto; padding: 3px 6px; font-size: 12px; }
           <div><label for="echolink_proxy_passwort" title="Öffentliche Proxys: PUBLIC">Proxy-Passwort</label><input type="text" id="echolink_proxy_passwort" data-cfg></div>
         </div>
       </div>
+      <div class="nur_funk">
+        <label for="funk_adresse" title="Adresse von tmv71-remote im Heimnetz, so wie sie im Browser steht, ohne https://.">Fernsteuerung (tmv71-remote)</label><input type="text" id="funk_adresse" data-cfg placeholder="Rechner:Port, z. B. 192.168.1.50:8443">
+        <div class="zeile">
+          <div><label for="funk_schwelle" title="Ab diesem Pegel gilt der Empfangston als Sprache (0 bis 32767). Zu niedrig: Rauschen wird als Funkspruch gewertet. Zu hoch: leise Stationen werden überhört.">Ansprechschwelle</label><input type="number" id="funk_schwelle" data-cfg min="20" max="20000" step="10"></div>
+          <div><label for="funk_vorlauf" title="Pause zwischen Sendetaste und erstem Wort, damit Sender und Relais offen sind.">Vorlauf (s)</label><input type="number" id="funk_vorlauf" data-cfg min="0" max="3" step="0.1"></div>
+        </div>
+      </div>
       <label for="server" class="nur_dmr">Server</label><input type="text" id="server" data-cfg class="nur_dmr">
       <div class="zeile nur_dmr">
         <div><label for="tg">Talkgroup</label><input type="number" id="tg" data-cfg></div>
         <div><label for="hotspot_endung" title="Zwei Ziffern, z. B. 01. Damit meldet sich der Spielleiter als eigener Hotspot an und HamTalk kann parallel verbunden bleiben.">Hotspot-Endung</label><input type="text" id="hotspot_endung" data-cfg maxlength="2" placeholder="leer"></div>
         <div><label for="frequenz_mhz">MHz</label><input type="number" id="frequenz_mhz" data-cfg step="0.0125"></div>
       </div>
-      <label for="passwort"><span class="nur_dmr">Hotspot-Passwort (SelfCare) –</span><span class="nur_svx">Reflector-Schlüssel –</span><span class="nur_echolink">EchoLink-Passwort –</span> <span id="pwstand">nicht gespeichert</span></label>
-      <div class="zeile"><input type="password" id="passwort" autocomplete="off" placeholder="nur zum Ändern eingeben"><button id="pwspeichern" style="flex:0">Sichern</button></div>
+      <label for="passwort" id="pwzeile1"><span class="nur_dmr">Hotspot-Passwort (SelfCare) –</span><span class="nur_svx">Reflector-Schlüssel –</span><span class="nur_echolink">EchoLink-Passwort –</span> <span id="pwstand">nicht gespeichert</span></label>
+      <div class="zeile" id="pwzeile2"><input type="password" id="passwort" autocomplete="off" placeholder="nur zum Ändern eingeben"><button id="pwspeichern" style="flex:0">Sichern</button></div>
       <div class="knoepfe"><button class="haupt" id="verbinden">Verbinden</button><button id="trennen">Trennen</button></div>
       <div class="hinweis nur_dmr">Das Passwort liegt nur im Schlüsselbund dieses Macs. Mit derselben DMR-ID kann immer nur ein Programm angemeldet sein – HamTalk vorher beenden oder eine Hotspot-Endung eintragen.</div>
       <div class="hinweis nur_svx">Anmeldename und Schlüssel vergibt der Betreiber des Reflectors; der Schlüssel liegt nur im Schlüsselbund dieses Macs. EchoLink-Teilnehmer spielen über einen SvxLink-Knoten mit, der in derselben Sprechgruppe hängt. Im Verlauf steht das Rufzeichen des Knotens.</div>
       <div class="hinweis nur_echolink">Anmeldung mit deinem bei EchoLink freigeschalteten Rufzeichen; das Passwort liegt nur im Schlüsselbund dieses Macs. Die EchoLink-App darf nicht gleichzeitig mit demselben Rufzeichen angemeldet sein. Ist die Gegenstelle ein Relais oder Link, geht alles Gesendete dort auf die Frequenz. Im Verlauf steht das Rufzeichen der Gegenstelle.</div>
+      <div class="hinweis nur_funk">Der Spielleiter hört und spricht über das Funkgerät, das an tmv71-remote hängt – wie ein weiteres Browserfenster der Fernsteuerung. Frequenz, Ablage, Subton und Leistung stellst du dort ein; gesendet wird auf dem dort gewählten Sendeband. Die Fernsteuerung hat keine Anmeldung und ist nur im Heimnetz erreichbar. Ein FM-Gerät weiß nicht, wer spricht: Im Verlauf steht „FUNK“.</div>
+      <div class="hinweis nur_funk" id="webrtchinweis" hidden>Die WebRTC-Bibliothek fehlt. Im Terminal „zsh install.command“ ausführen und das Programm neu starten.</div>
       <div class="hinweis nur_echolink" id="gsmhinweis" hidden>Die GSM-Bibliothek fehlt. Im Terminal „brew install libgsm“ ausführen und das Programm neu starten.</div>
       <div class="hinweis nur_svx" id="opushinweis" hidden>Die Opus-Bibliothek fehlt. Im Terminal „brew install opus“ ausführen und das Programm neu starten.</div>
     </section>
@@ -226,6 +235,20 @@ const EN = {
    "Spielleiter": "Game Master",
    "Funknetz": "Radio network",
    "EchoLink (direkt)": "EchoLink (direct)",
+   "Funkgerät (tmv71-remote)": "Radio (tmv71-remote)",
+   "Funkgerät": "Radio",
+   "Fernsteuerung (tmv71-remote)": "Remote control (tmv71-remote)",
+   "Adresse von tmv71-remote im Heimnetz, so wie sie im Browser steht, ohne https://.": "Address of tmv71-remote in the home network as shown in the browser, without https://.",
+   "Rechner:Port, z. B. 192.168.1.50:8443": "host:port, e.g. 192.168.1.50:8443",
+   "Ansprechschwelle": "Trigger level",
+   "Ab diesem Pegel gilt der Empfangston als Sprache (0 bis 32767). Zu niedrig: Rauschen wird als Funkspruch gewertet. Zu hoch: leise Stationen werden überhört.": "From this level on the received audio counts as speech (0 to 32767). Too low: noise is taken for an over. Too high: quiet stations are missed.",
+   "Vorlauf (s)": "Lead-in (s)",
+   "Pause zwischen Sendetaste und erstem Wort, damit Sender und Relais offen sind.": "Pause between keying and the first word, so that transmitter and repeater are open.",
+   "Der Spielleiter hört und spricht über das Funkgerät, das an tmv71-remote hängt – wie ein weiteres Browserfenster der Fernsteuerung. Frequenz, Ablage, Subton und Leistung stellst du dort ein; gesendet wird auf dem dort gewählten Sendeband. Die Fernsteuerung hat keine Anmeldung und ist nur im Heimnetz erreichbar. Ein FM-Gerät weiß nicht, wer spricht: Im Verlauf steht „FUNK“.": "The game master listens and talks through the radio connected to tmv71-remote – like one more browser window of the remote control. Frequency, shift, tone and power are set there; it transmits on the PTT band chosen there. The remote control has no login and is reachable only in the home network. An FM radio does not know who is talking: the log shows “FUNK”.",
+   "Die WebRTC-Bibliothek fehlt. Im Terminal „zsh install.command“ ausführen und das Programm neu starten.": "The WebRTC library is missing. Run “zsh install.command” in Terminal and restart the program.",
+   "Vom Funkgerät ist seit dem Verbinden noch kein Funkspruch gekommen. Pegel gerade: {0}": "No over has come from the radio since connecting. Level right now: {0}",
+   "Letzter Ton vom Funkgerät: {0} auf {1}. Pegel gerade: {2}": "Last audio from the radio: {0} on {1}. Level right now: {2}",
+   "Sender scharf schalten?\n\nAb jetzt drückt der Spielleiter die Sendetaste des Funkgeräts und spricht alle Ausgaben als {0} auf {1}.": "Arm the transmitter?\n\nFrom now on the game master keys the radio and speaks all output as {0} on {1}.",
    "Gegenstelle": "Remote station",
    "Die Station, mit der sich der Spielleiter verbindet: ein Relais (…-R), ein Link (…-L), eine Konferenz (*NAME*) oder ihre Knotennummer.": "The station the game master connects to: a repeater (…-R), a link (…-L), a conference (*NAME*) or its node number.",
    "Rufzeichen (z. B. DB0XYZ-R) oder Knotennummer": "Callsign (e.g. DB0XYZ-R) or node number",
@@ -457,11 +480,12 @@ function zeige(z) {
   zeige_cfg(z.cfg);
   const v = z.verbindung;
   $('vpunkt').className = 'punkt ' + ({ verbunden: 'gruen', verbinde: 'gelb blink', fehler: 'rot' }[v.zustand] || '');
-  const svx = z.cfg.netz === 'svx', echolink = z.cfg.netz === 'echolink';
-  document.querySelectorAll('.nur_dmr, .nur_svx, .nur_echolink').forEach(e => {
-    e.hidden = !e.classList.contains('nur_' + z.cfg.netz) || (e.id === 'opushinweis' && z.opus) || (e.id === 'gsmhinweis' && z.gsm);
+  const svx = z.cfg.netz === 'svx', echolink = z.cfg.netz === 'echolink', funk = z.cfg.netz === 'funk';
+  document.querySelectorAll('.nur_dmr, .nur_svx, .nur_echolink, .nur_funk').forEach(e => {
+    e.hidden = !e.classList.contains('nur_' + z.cfg.netz) || (e.id === 'opushinweis' && z.opus) || (e.id === 'gsmhinweis' && z.gsm) || (e.id === 'webrtchinweis' && z.webrtc);
   });
-  $('vtext').textContent = { verbunden: (echolink ? 'EchoLink · ' : svx ? 'SvxReflector · TG ' : 'BrandMeister · TG ') + z.ziel, verbinde: t('verbinde …'), fehler: t('Fehler'), getrennt: t('getrennt') }[v.zustand];
+  $('pwzeile1').hidden = $('pwzeile2').hidden = funk;          // tmv71-remote kennt keine Anmeldung
+  $('vtext').textContent = { verbunden: (funk ? t('Funkgerät') + ' · ' : echolink ? 'EchoLink · ' : svx ? 'SvxReflector · TG ' : 'BrandMeister · TG ') + z.ziel, verbinde: t('verbinde …'), fehler: t('Fehler'), getrennt: t('getrennt') }[v.zustand];
   $('vtext').title = v.fehler || '';
   $('epunkt').className = 'punkt ' + (z.erkennung.bereit ? 'gruen' : z.erkennung.verfuegbar ? 'gelb blink' : 'rot');
   $('etext').textContent = t(z.erkennung.bereit ? 'Erkennung bereit' : z.erkennung.verfuegbar ? 'Erkennung lädt …' : 'Erkennung fehlt');
@@ -491,7 +515,9 @@ function zeige(z) {
   const nd = z.netzdiagnose || {};
   let dtext = '';
   if (v.zustand === 'verbunden') {
-    if (echolink) dtext = !nd.zeit ? t('Von der Gegenstelle ist seit dem Verbinden noch kein Sprachpaket gekommen.')
+    if (funk) dtext = !nd.zeit ? t('Vom Funkgerät ist seit dem Verbinden noch kein Funkspruch gekommen. Pegel gerade: {0}', z.funkpegel)
+      : t('Letzter Ton vom Funkgerät: {0} auf {1}. Pegel gerade: {2}', uhr(nd.zeit), nd.ziel, z.funkpegel);
+    else if (echolink) dtext = !nd.zeit ? t('Von der Gegenstelle ist seit dem Verbinden noch kein Sprachpaket gekommen.')
       : t('Letztes Sprachpaket von {1}: {0} ({2} Pakete bisher)', uhr(nd.zeit), nd.quelle, nd.pakete) + (nd.grund ? t(' – verworfen: {0}', nd.grund) : '');
     else if (svx) dtext = !nd.zeit ? t('Vom Reflector ist seit dem Verbinden noch kein Sprachpaket gekommen.')
       : t('Letztes Sprachpaket vom Reflector: {0}, von {1} ({2} Pakete bisher)', uhr(nd.zeit), nd.quelle, nd.pakete) + (nd.grund ? t(' – verworfen: {0}', nd.grund) : '');
@@ -641,7 +667,8 @@ async function live() {
 // ---- Knoepfe
 $('sendeschalter').onclick = () => {
   const an = !Z.cfg.senden_erlaubt;
-  const frage = Z.cfg.netz === 'echolink' ? t('Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als {0} über EchoLink an {1} – bei einem Relais oder Link auch dort auf die Frequenz.', Z.cfg.rufzeichen, Z.ziel)
+  const frage = Z.cfg.netz === 'funk' ? t('Sender scharf schalten?\n\nAb jetzt drückt der Spielleiter die Sendetaste des Funkgeräts und spricht alle Ausgaben als {0} auf {1}.', Z.cfg.rufzeichen, Z.ziel)
+    : Z.cfg.netz === 'echolink' ? t('Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als {0} über EchoLink an {1} – bei einem Relais oder Link auch dort auf die Frequenz.', Z.cfg.rufzeichen, Z.ziel)
     : t('Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als {0} in die Talkgroup {1}.', Z.cfg.netz === 'svx' ? (Z.cfg.svx_rufzeichen || Z.cfg.rufzeichen) : Z.cfg.rufzeichen, Z.ziel);
   if (an && !confirm(frage)) return;
   sende('einstellungen', { senden_erlaubt: an });

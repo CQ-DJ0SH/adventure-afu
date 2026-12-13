@@ -1,12 +1,13 @@
-# Adventure as a voice game over DMR
+# Adventure as a voice game over amateur radio
 
 🇩🇪 [Deutsche Fassung](README.de.md)
 
 The classic cave adventure by Will Crowther and Don Woods (Colossal Cave, 350 points) as a
-group game for a DMR talkgroup: the players speak their commands into their radios, a
-"radio game master" understands them, plays the move and announces the game's answer on the
-channel again. The game, the announcements, the speech recognition and the dashboard can be
-switched between **German and English** – even in the middle of a game.
+group game on the air: the players speak their commands into their radios, a "radio game
+master" understands them, plays the move and announces the game's answer on the channel again.
+It works over **DMR, SvxLink, EchoLink or an ordinary FM radio**. The game, the announcements,
+the speech recognition and the dashboard can be switched between **German and English** – even
+in the middle of a game.
 
 ![Dashboard of the radio game master](docs/dashboard.png)
 
@@ -41,24 +42,41 @@ original words still work); switched to English it uses the original texts. More
 | Folder | Contents |
 |---|---|
 | [`adventure_de/`](adventure_de/LIESMICH.md) (German readme) | The game itself: a Python version of Adventure with German and English texts, also playable on its own in the terminal |
-| [`radio_gamemaster/`](radio_gamemaster/README.md) | Speech input and output over DMR (BrandMeister) with a game master dashboard in the browser |
+| [`radio_gamemaster/`](radio_gamemaster/README.md) | Speech input and output over the radio network of your choice, with a game master dashboard in the browser |
 
 Folder and file names are English; identifiers inside the code are German.
 
+## Four ways on the air
+
+The game master reaches the players in one of four ways, switchable in the dashboard:
+
+| Way | What it is |
+|---|---|
+| **DMR** (BrandMeister) | the program logs in like a hotspot and plays in a talkgroup |
+| **SvxLink** (SvxReflector) | it logs in to a reflector of the SvxLink network and plays in a talk group |
+| **EchoLink** (direct) | it is an EchoLink station itself and connects to a repeater, link or conference |
+| **FM radio** ([tmv71-remote](https://github.com/CQ-DJ0SH/tmv71-remote)) | it listens to your own Kenwood TM-V71 and keys it |
+
+Switching disconnects and turns the transmitter off; the running game stays as it is. Details
+and the steps for each way are in the [game master's README](radio_gamemaster/README.md).
+
 ## How a transmission passes through
+
+The example is DMR; the other ways differ only in steps 1, 2 and 6.
 
 1. **Reception** – The program logs in to the BrandMeister master as a hotspot of its own
    (Homebrew/MMDVM protocol) and receives the voice packets of the talkgroup.
 2. **Decoding** – The AMBE+2 voice is turned into audio by a software vocoder (`blip25-vocoder`).
+   SvxLink uses Opus, EchoLink GSM 06.10, the FM radio plain audio over WebRTC.
 3. **Recognition** – `whisper.cpp` (model large-v3-turbo, local) transcribes the transmission.
 4. **Filtering the command** – "This is DK1FO, take the lamp, over" becomes "take lamp".
 5. **Playing** – The command goes to the game (automatically or after the game master confirms).
 6. **Announcing** – The answer is spoken (Qwen3-TTS or a macOS voice), encoded in AMBE+2 and
    transmitted to the talkgroup as a DMR over.
 
-Everything runs locally on the Mac; only the DMR packets go to the master.
+Everything runs locally on the Mac; only the voice packets go to the chosen network.
 
-How Qwen3 (output), Whisper (input) and the vocoder (DMR) work in detail is explained in
+How Qwen3 (output), Whisper (input), the vocoder (DMR) and the other three ways work in detail is explained in
 [docs/TECHNOLOGY.md](docs/TECHNOLOGY.md).
 
 ## What the dashboard can do
@@ -69,6 +87,8 @@ How Qwen3 (output), Whisper (input) and the vocoder (DMR) work in detail is expl
 - BrandMeister login; the hotspot password is kept only in the macOS keychain
 - Alternatively an SvxReflector (SvxLink network, EchoLink users via an SvxLink node) – switchable
 - Or EchoLink directly: the program connects as an EchoLink station to a repeater, link or conference
+- Or your own FM radio: through [tmv71-remote](https://github.com/CQ-DJ0SH/tmv71-remote) the program
+  listens to a Kenwood TM-V71 and keys it
 - Master switch "Transmitter off / armed" – without it nothing goes on the air
 - Log of all transmissions with recognised text, command and playback
 - Play recognised commands automatically, confirm them first, or only show them
@@ -134,6 +154,9 @@ games are in [`radio_gamemaster/README.md`](radio_gamemaster/README.md).
   real EchoLink network (13 Dec 2026): login, connection to the test server `*ECHOTEST*`, and an
   announcement that came back as echo and was recognised. Not yet tried with a repeater or through
   a proxy.
+- Radio (tmv71-remote): tested only against a stand-in remote control written from the
+  tmv71-remote source – status, PTT, audio both ways over WebRTC, spoken commands and answers,
+  abort, lost connection. Not yet tried with the real radio.
 - Still open: a game evening with several participants.
 
 ## Notes

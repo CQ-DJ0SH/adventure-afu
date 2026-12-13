@@ -2,9 +2,11 @@
 
 🇬🇧 [English version](README.md)
 
-Textspiele per Sprache über eine DMR-Talkgroup spielen – ohne HamTalk. Das Programm meldet
-sich selbst wie ein Hotspot bei BrandMeister an, kodiert und dekodiert die Sprache (AMBE+2),
-spricht die Spielausgabe und erkennt die Befehle der Mitspieler.
+Textspiele per Sprache im Amateurfunk spielen. Das Programm spricht die Spielausgabe, erkennt
+die Befehle der Mitspieler und erreicht sie auf einem von vier Wegen, umschaltbar unter
+**Funknetz**: DMR (es meldet sich selbst wie ein Hotspot bei BrandMeister an, ohne HamTalk,
+Sprache in AMBE+2), ein SvxReflector, EchoLink direkt oder das eigene FM-Funkgerät über
+tmv71-remote. Die Abschnitte unten beschreiben jeden Weg.
 
 ## Starten
 
@@ -90,6 +92,43 @@ Gut zu wissen:
 Empfang auf der Talkgroup braucht eine statische Buchung in SelfCare oder einen ersten eigenen
 Durchgang (dann bucht BrandMeister sie dynamisch).
 
+## Das eigene Funkgerät (tmv71-remote)
+
+Mit **Funkgerät (tmv71-remote)** läuft das Spiel auf einer gewöhnlichen FM-Frequenz über dein
+eigenes Funkgerät. [tmv71-remote](https://github.com/CQ-DJ0SH/tmv71-remote) ist eine
+Browser-Fernsteuerung für das Kenwood TM-V71 an einem Raspberry Pi; der Spielleiter verhält sich
+wie ein weiteres Browserfenster davon: Er hört den Empfänger über WebRTC mit und drückt zum
+Sprechen die Sendetaste.
+
+1. Frequenz, Ablage, Subton und Leistung in tmv71-remote einstellen und dort das Sendeband wählen.
+2. Im Dashboard die Adresse der Fernsteuerung eintragen, z. B. `192.168.1.50:8443`
+   (wie im Browser, ohne `https://`).
+3. **Verbinden**, dann wie gewohnt den Sender scharf schalten. Ein Passwort gibt es nicht:
+   tmv71-remote hat keine Anmeldung und gehört nur ins Heimnetz.
+
+Gut zu wissen:
+
+- Ein FM-Gerät weiß nicht, wer spricht. Im Verlauf steht `FUNK` als Absender, und Antworten
+  werden nicht an ein Rufzeichen gerichtet. Die Mitspieler nennen ihr Rufzeichen selbst.
+- Ein Durchgang beginnt, sobald der Empfangston lauter ist als die **Ansprechschwelle**, und
+  endet nach 0,9 s Stille. Die Statuszeile zeigt den Pegel gerade: Bei geschlossener
+  Rauschsperre sollte er nahe 0 liegen. Kommt der Ton deines Geräts ohne Rauschsperre, in
+  tmv71-remote die Software-Rauschsperre einschalten – sonst gilt Rauschen als ein endloser
+  Durchgang.
+- **Vorlauf** ist die Pause zwischen Sendetaste und erstem Wort (Vorgabe 0,5 s); höher stellen,
+  wenn ein Relais den Anfang abschneidet.
+- Erst hören, dann senden: Der Spielleiter wartet, solange die Rauschsperre offen ist oder
+  jemand am Gerät selbst sendet.
+- Die Sendetaste ist nur für die Dauer eines Durchgangs gedrückt. Fällt das Programm oder das
+  Netz währenddessen aus, lässt tmv71-remote sie nach vier Sekunden von selbst los.
+- Auf einem Relais kommen Roger-Piep und Ansagen an wie jeder andere Ton; dort ist „erst nach
+  meiner Bestätigung spielen“ die sicherere Wahl. Vor einem sprechenden Spiel auf einem Relais
+  den Betreiber fragen.
+- Unter macOS braucht das Terminal, das das Programm startet, die Erlaubnis „Lokales Netzwerk“
+  (Systemeinstellungen → Datenschutz & Sicherheit), sonst ist der Pi „nicht erreichbar“.
+- Du bist der Lizenzinhaber: Als unbeaufsichtigte automatische Station ist das nicht gedacht.
+  Bleib am Dashboard, solange der Sender scharf ist.
+
 ## Aufbau
 
 | Datei | Aufgabe |
@@ -100,6 +139,7 @@ Durchgang (dann bucht BrandMeister sie dynamisch).
 | `gamemaster/dmr_network.py` | Anmeldung und Sprachpakete (Homebrew/MMDVM-Protokoll) |
 | `gamemaster/svx_network.py` | Anmeldung am SvxReflector und Opus-Sprachpakete (SvxLink/EchoLink) |
 | `gamemaster/echolink_network.py` | EchoLink-Station: Anmeldung am Verzeichnis, Verbindung, GSM-Sprachpakete, Proxy |
+| `gamemaster/radio_network.py` | das eigene Funkgerät über tmv71-remote: Ton über WebRTC, Sendetaste, Zustand |
 | `gamemaster/dmr_frames.py` | DMR-Sprachbursts bauen und zerlegen |
 | `gamemaster/vocoder.py` | AMBE+2-Codec (austauschbar, z. B. gegen einen DVSI-Stick) |
 | `gamemaster/speech.py` | Sprachausgabe (`say`), Erkennung (whisper.cpp), Befehlsfilter |

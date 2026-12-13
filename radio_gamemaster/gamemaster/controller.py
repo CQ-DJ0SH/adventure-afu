@@ -12,6 +12,7 @@ import urllib.request
 import numpy as np
 
 from . import (dmr_frames as dmr_rahmen, dmr_network as dmr_netz, echolink_network as echolink_netz,
+               radio_network as funk_netz,
                games as spiele, i18n as texte,
                speech as sprache, svx_network as svx_netz, vocoder)
 from .i18n import RUFZEICHEN, aussprache, kennung_aus
@@ -23,11 +24,15 @@ SCHLUESSELBUND = 'funk-spielleiter'          # bleibt: unter diesem Namen liegt 
 ALTE_NAMEN = {'Qwen3: erzaehler': 'Qwen3: narrator', 'Qwen3: erzaehlerin': 'Qwen3: narrator_female',
               'zahlenraten': 'number_guessing'}
 
-NETZE = ('dmr', 'svx', 'echolink')
-NETZNAMEN = {'dmr': 'BrandMeister (DMR)', 'svx': 'SvxReflector (SvxLink/EchoLink)', 'echolink': 'EchoLink (direkt)'}
+NETZE = ('dmr', 'svx', 'echolink', 'funk')
+NETZNAMEN = {'dmr': 'BrandMeister (DMR)', 'svx': 'SvxReflector (SvxLink/EchoLink)', 'echolink': 'EchoLink (direkt)',
+             'funk': 'Funkgerät (tmv71-remote)'}
 
 STANDARD = {
-    'netz': 'dmr',                   # 'dmr' (BrandMeister) | 'svx' (SvxReflector) | 'echolink' (direkt)
+    'netz': 'dmr',                   # 'dmr' (BrandMeister) | 'svx' (SvxReflector) | 'echolink' (direkt) | 'funk' (Funkgeraet)
+    'funk_adresse': '',              # tmv71-remote im Heimnetz: Rechner:Port, z. B. 192.168.1.50:8443
+    'funk_schwelle': 300,            # ab diesem Pegel (0..32767) gilt der Empfangston als Sprache
+    'funk_vorlauf': 0.5,             # Sekunden zwischen Sendetaste und erstem Wort
     'echolink_ziel': '',             # Gegenstelle: Rufzeichen (z. B. DB0XYZ-R) oder Knotennummer
     'echolink_proxy': '',            # leer = direkt; sonst Rechnername[:Port] eines EchoLink-Proxys
     'echolink_proxy_passwort': 'PUBLIC',
@@ -93,9 +98,11 @@ class Spielleiter:
         self.vocoder.stille = self.vocoder.kodiere(np.zeros(1600, dtype=np.int16))[5]   # ein Rahmen Stille
         self.opus = svx_netz.OpusCodec()
         self.gsm = echolink_netz.GsmCodec()
+        self.pcm = funk_netz.PcmCodec()
         self.netze = {'dmr': dmr_netz.DmrNetz(self.vocoder, self._vom_netz),
                       'svx': svx_netz.SvxNetz(self.opus, self._vom_netz),
-                      'echolink': echolink_netz.EchoLinkNetz(self.gsm, self._vom_netz)}
+                      'echolink': echolink_netz.EchoLinkNetz(self.gsm, self._vom_netz),
+                      'funk': funk_netz.FunkNetz(self.pcm, self._vom_netz)}
         if self.cfg['netz'] not in NETZE:
             self.cfg['netz'] = 'dmr'
         self.erkennung = sprache.Erkennung(os.path.join(WURZEL, 'models', 'ggml-large-v3-turbo.bin'))
@@ -133,18 +140,20 @@ class Spielleiter:
 
     @property
     def netz(self):
-        """Das gewaehlte Funknetz: BrandMeister-DMR oder SvxReflector."""
+        """Das gewaehlte Funknetz: BrandMeister-DMR, SvxReflector, EchoLink oder das eigene Funkgeraet."""
         return self.netze[self.cfg['netz']]
 
     @property
     def codec(self):
         """Der Sprach-Codec des gewaehlten Netzes (AMBE+2 oder Opus)."""
-        return {'svx': self.opus, 'echolink': self.gsm}.get(self.cfg['netz'], self.vocoder)
+        return {'svx': self.opus, 'echolink': self.gsm, 'funk': self.pcm}.get(self.cfg['netz'], self.vocoder)
 
     def _ziel(self):
         """Wohin gesendet wird: Talkgroup, Sprechgruppe oder EchoLink-Gegenstelle."""
         if self.cfg['netz'] == 'echolink':
             return self.netz.gegenstelle if self.netz.verbunden else self.cfg['echolink_ziel']
+        if self.cfg['netz'] == 'funk':
+            return self.netz.frequenz if self.netz.verbunden and self.netz.frequenz else self.cfg['funk_adresse']
         return int(self.cfg['svx_tg'] if self.cfg['netz'] == 'svx' else self.cfg['tg'])
 
     # ---------------------------------------------------------------- Zustand
@@ -188,6 +197,8 @@ class Spielleiter:
                 'ziel': self._ziel(),
                 'opus': self.opus.verfuegbar,
                 'gsm': self.gsm.verfuegbar,
+                'webrtc': self.pcm.verfuegbar,
+                'funkpegel': round(self.netze['funk'].pegel),
                 'erkennung': {'bereit': bool(self.erkennung.prozess and self.erkennung.prozess.poll() is None),
                               'verfuegbar': self.erkennung.verfuegbar, 'fehler': self._(self.erkennung.fehler)},
                 'sprachmodell': {'gewaehlt': self.cfg['stimme'].startswith(sprache.NEURAL),
@@ -223,6 +234,7 @@ class Spielleiter:
             self.cfg['svx_server'] = self.cfg['svx_server'].strip()
             self.cfg['echolink_ziel'] = self.cfg['echolink_ziel'].strip().upper()
             self.cfg['echolink_proxy'] = self.cfg['echolink_proxy'].strip()
+            self.cfg['funk_adresse'] = self.cfg['funk_adresse'].strip()
             if self.cfg['netz'] not in NETZE:
                 self.cfg['netz'] = altes_netz
             netzwechsel = self.cfg['netz'] != altes_netz
@@ -307,9 +319,13 @@ class Spielleiter:
             return 'svx:%s@%s' % (self.svx_rufzeichen(), self.cfg['svx_server'].lower())
         if self.cfg['netz'] == 'echolink':
             return 'echolink:%s' % self.cfg['rufzeichen']
+        if self.cfg['netz'] == 'funk':
+            return ''                                  # tmv71-remote kennt keine Anmeldung
         return str(self.cfg['dmr_id'])
 
     def _passwort(self):
+        if not self._konto():
+            return ''
         try:
             r = subprocess.run(['security', 'find-generic-password', '-s', SCHLUESSELBUND,
                                 '-a', self._konto(), '-w'],
@@ -333,6 +349,8 @@ class Spielleiter:
             return self._verbinde_svx()
         if self.cfg['netz'] == 'echolink':
             return self._verbinde_echolink()
+        if self.cfg['netz'] == 'funk':
+            return self._verbinde_funk()
         if not int(self.cfg['dmr_id']) or not self.cfg['rufzeichen'].strip():
             self.hinweis(self._('Bitte zuerst DMR-ID und Rufzeichen eintragen.'))
             return
@@ -372,6 +390,16 @@ class Spielleiter:
             return
         self.netz.verbinde(c['rufzeichen'], passwort, c['echolink_ziel'], proxy=c['echolink_proxy'],
                            proxy_passwort=c['echolink_proxy_passwort'])
+
+    def _verbinde_funk(self):
+        c = self.cfg
+        if not self.pcm.verfuegbar:
+            self.hinweis(self._('WebRTC-Bibliothek fehlt (zsh install.command)'))
+            return
+        if not c['rufzeichen'] or not c['funk_adresse']:
+            self.hinweis(self._('Bitte zuerst Rufzeichen und die Adresse der Fernsteuerung eintragen.'))
+            return
+        self.netz.verbinde(c['funk_adresse'], c['funk_schwelle'], c['funk_vorlauf'])
 
     def trenne(self):
         threading.Thread(target=self.netz.trenne, daemon=True).start()     # Abmelden kann dauern
@@ -711,6 +739,8 @@ class Spielleiter:
                 self.hinweis(self._('Verbindung: ') + self._(d['fehler']))
             elif d['zustand'] == 'verbunden' and self.cfg['netz'] == 'echolink':
                 self.hinweis(self._('Über EchoLink mit %s verbunden.') % self.netz.gegenstelle)
+            elif d['zustand'] == 'verbunden' and self.cfg['netz'] == 'funk':
+                self.hinweis(self._('Mit dem Funkgerät verbunden, Sendefrequenz %s.') % (self.netz.frequenz or '?'))
             elif d['zustand'] == 'verbunden' and self.cfg['netz'] == 'svx':
                 self.hinweis(self._('Am Reflector angemeldet als %s, Sprechgruppe %d.')
                              % (self.svx_rufzeichen(), int(self.cfg['svx_tg'])))
@@ -782,6 +812,8 @@ class Spielleiter:
         """Wer als Absender eines Befehls genannt wird. Ueber EchoLink kommt alles von der einen
         Gegenstelle – ihr Rufzeichen vor jeder Antwort zu nennen, sagt den Mitspielern nichts."""
         if self.cfg['netz'] == 'echolink' and rufzeichen == self.netz.gegenstelle:
+            return ''
+        if rufzeichen == funk_netz.FunkNetz.QUELLE:        # ein FM-Geraet weiss nicht, wer spricht
             return ''
         return rufzeichen
 

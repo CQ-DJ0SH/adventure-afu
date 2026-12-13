@@ -120,6 +120,25 @@ The remote station always answers to ports 5198/5199 of the address listed in th
 Where a router does not let that through, an **EchoLink proxy** takes over: one TCP connection
 that carries directory requests, control and voice packets in small framed blocks.
 
+### And a fourth one: your own radio
+
+`gamemaster/radio_network.py` uses [tmv71-remote](https://github.com/CQ-DJ0SH/tmv71-remote), a
+browser remote control for the Kenwood TM-V71 on a Raspberry Pi, the way a browser tab does:
+
+1. **Audio** over WebRTC: `POST /api/webrtc/offer` exchanges offer and answer (no trickle ICE);
+   Opus runs in both directions. The library is `aiortc`; the program feeds it 8-kHz PCM in
+   20-ms pieces and resamples what it receives to 8 kHz.
+2. **PTT**: `POST /api/ptt` with `transmit` and a client id. tmv71-remote lets only the audio of
+   the client that keyed through, and only while keyed.
+3. **Status**: the WebSocket `/ws` pushes the whole device state on every change – frequencies,
+   squelch, transmit state. It has to stay open: without a participant there, tmv71-remote
+   releases a keyed PTT after four seconds.
+
+FM has no talker id and no end-of-over signal. An over begins after three 20-ms frames above the
+trigger level and ends after 0.9 s below it; 0.2 s before the trigger are kept so the first
+syllable is not lost. While the program transmits, and for 0.6 s afterwards, nothing counts as
+reception. Releasing the PTT is retried four times.
+
 ## 2. Whisper: speech input
 
 [whisper.cpp](https://github.com/ggerganov/whisper.cpp) – the local C++ version of OpenAI's
@@ -204,6 +223,7 @@ Whisper – they came out word for word.
 | Login at the real BrandMeister master | tested |
 | SvxReflector: login, Opus voice both ways | tested against a stand-in reflector only, not at a real one |
 | EchoLink direct: directory, connection, GSM voice both ways, proxy | tested against stand-ins; GSM frames cross-checked with ffmpeg; echo via `*ECHOTEST*` in the real network on 13 Dec 2026; repeater and proxy still open |
+| Radio via tmv71-remote: status, PTT, WebRTC audio both ways | tested against a stand-in remote control only, not with the real radio |
 | Chain output → vocoder → frames → Whisper | tested in self-test (German and English) |
 | Reception and transmission on the air (test group 4711, remote station HamTalk), German | tested on 10 Dec 2026 |
 | English on the air | still open |

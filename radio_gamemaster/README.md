@@ -2,9 +2,10 @@
 
 🇩🇪 [Deutsche Fassung](README.de.md)
 
-Play text games by voice over a DMR talkgroup. The program logs in to BrandMeister like a
-hotspot, encodes and decodes the voice (AMBE+2), speaks the game's output and recognises the
-players' commands.
+Play text games by voice over amateur radio. The program speaks the game's output, recognises
+the players' commands and reaches them in one of four ways, switchable under **Radio network**:
+DMR (it logs in to BrandMeister like a hotspot, voice in AMBE+2), an SvxReflector, EchoLink
+directly, or your own FM radio through tmv71-remote. The sections below describe each way.
 
 ## Starting
 
@@ -82,6 +83,41 @@ Good to know:
 - If the remote station ends the connection, the program does not reconnect by itself.
 - Audio is GSM 06.10 (needs `brew install libgsm`; the installer takes care of it).
 
+## Your own radio (tmv71-remote)
+
+With **Radio (tmv71-remote)** the game runs on an ordinary FM frequency through your own
+transceiver. [tmv71-remote](https://github.com/CQ-DJ0SH/tmv71-remote) is a browser remote control
+for the Kenwood TM-V71 on a Raspberry Pi; the game master behaves like one more browser window
+of it: it hears the receiver over WebRTC and keys the transmitter to speak.
+
+1. Set frequency, shift, tone and power in tmv71-remote, and choose the PTT band there.
+2. In the dashboard enter the address of the remote control, e.g. `192.168.1.50:8443`
+   (as in the browser, without `https://`).
+3. **Connect**, then arm the transmitter as usual. There is no password: tmv71-remote has no
+   login and belongs in the home network only.
+
+Good to know:
+
+- An FM radio does not know who is talking. The log shows `FUNK` as sender, and answers are not
+  addressed to a callsign. Players say their callsign themselves.
+- An over begins when the received audio gets louder than the **trigger level** and ends after
+  0.9 s of silence. The status line shows the current level: with the squelch closed it should
+  be near 0. If the audio tap of your radio is unsquelched, switch on the software squelch in
+  tmv71-remote – otherwise noise counts as one endless over.
+- **Lead-in** is the pause between keying and the first word (default 0.5 s); raise it if a
+  repeater cuts off the beginning.
+- Listen first, then talk: the game master waits while the squelch is open or somebody
+  transmits at the radio itself.
+- The transmitter is keyed only for the length of an over. If the program or the network fails
+  while keyed, tmv71-remote releases the PTT by itself after four seconds.
+- On a repeater, its roger beep and announcements arrive like any other audio; the mode "only
+  after my confirmation" is the safer choice there. Ask the operator before running a talking
+  game on a repeater.
+- On macOS the terminal that starts the program needs the permission "Local Network"
+  (System Settings → Privacy & Security), otherwise the Pi is "not reachable".
+- You are the licensee: an unattended automatic station is not what this is meant for. Stay at
+  the dashboard while the transmitter is armed.
+
 ## Procedure for a game evening
 
 1. Enter the hotspot password (BrandMeister SelfCare) and press **Store** – it is then kept in
@@ -104,6 +140,7 @@ Good to know:
 | `gamemaster/dmr_network.py` | login and voice packets (Homebrew/MMDVM protocol) |
 | `gamemaster/svx_network.py` | SvxReflector login and Opus voice packets (SvxLink/EchoLink) |
 | `gamemaster/echolink_network.py` | EchoLink station: directory login, connection, GSM voice packets, proxy |
+| `gamemaster/radio_network.py` | your own radio through tmv71-remote: WebRTC audio, PTT, status |
 | `gamemaster/dmr_frames.py` | building and taking apart DMR voice bursts |
 | `gamemaster/vocoder.py` | AMBE+2 codec (exchangeable, e.g. for a DVSI stick) |
 | `gamemaster/speech.py` | speech output, recognition (whisper.cpp), command filter |
