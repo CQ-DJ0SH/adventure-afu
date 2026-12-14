@@ -10,6 +10,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -162,6 +163,64 @@ def _raeume_auf(ordner, hoechstens=4000):
             os.remove(os.path.join(ordner, n))
 
 
+# ---- Hilfsdienste (Erkennung, Sprachmodell) duerfen das Programm nie ueberleben. Wird es hart
+# beendet (Fenster zu, Absturz, kill -9), raeumt ein kleiner Waechter-Prozess hinter ihm auf:
+# Er sieht nach, ob das Hauptprogramm noch lebt, und beendet sonst den Dienst.
+_WAECHTER = '''
+import os, signal, sys, time
+eltern, kind = int(sys.argv[1]), int(sys.argv[2])
+def lebt(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+while lebt(eltern) and os.getppid() == eltern:
+    if not lebt(kind):
+        sys.exit(0)
+    time.sleep(1)
+for sig, warte in ((signal.SIGTERM, 30), (signal.SIGKILL, 1)):
+    try:
+        os.kill(kind, sig)
+    except OSError:
+        break
+    for _ in range(warte):
+        if not lebt(kind):
+            sys.exit(0)
+        time.sleep(0.1)
+'''
+
+
+def starte_dienst(befehl):
+    """Startet einen Hilfsdienst still im Hintergrund, zusammen mit seinem Waechter."""
+    prozess = subprocess.Popen(befehl, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL)
+    try:
+        subprocess.Popen([sys.executable, '-c', _WAECHTER, str(os.getpid()), str(prozess.pid)],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)          # das Schliessen des Fensters trifft ihn nicht
+    except OSError:
+        pass                                             # ohne Waechter bleibt das geordnete Beenden
+    return prozess
+
+
+def beende_dienst(prozess, warte=3.0):
+    """Beendet einen Hilfsdienst: erst freundlich, nach ``warte`` Sekunden hart."""
+    if prozess is None or prozess.poll() is not None:
+        return
+    prozess.terminate()
+    try:
+        prozess.wait(timeout=warte)
+    except subprocess.TimeoutExpired:
+        prozess.kill()
+        try:
+            prozess.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            pass
+
+
 class NeuraleStimme:
     """Startet bei Bedarf den Qwen3-TTS-Dienst (eigene Umgebung .venv-tts) und fragt ihn ab."""
 
@@ -200,9 +259,8 @@ class NeuraleStimme:
                     self.fehler = 'Umgebung .venv-tts fehlt'
                     return False
                 self.port = freier_port(self.port)
-                self.prozess = subprocess.Popen(
-                    [self.python, os.path.join(self.wurzel, 'gamemaster', 'tts_service.py'), str(self.port)],
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.prozess = starte_dienst(
+                    [self.python, os.path.join(self.wurzel, 'gamemaster', 'tts_service.py'), str(self.port)])
         for _ in range(360 if warte else 1):
             if self.prozess.poll() is not None:
                 self.fehler = 'Sprachdienst ist abgestürzt'
@@ -223,8 +281,7 @@ class NeuraleStimme:
             return antwort.read()
 
     def stopp(self):
-        if self.prozess and self.prozess.poll() is None:
-            self.prozess.terminate()
+        beende_dienst(self.prozess)
 
 
 def teile_text(text, max_zeichen):
@@ -287,6 +344,7 @@ class Erkennung:
         self.port = port
         self.prozess = None
         self.fehler = ''
+        self.antwortet = False                   # Modell geladen, der Dienst nimmt Anfragen an
 
     @property
     def verfuegbar(self):
@@ -299,10 +357,10 @@ class Erkennung:
             self.fehler = 'whisper-server oder Modell fehlt'
             return False
         self.port = freier_port(self.port)
-        self.prozess = subprocess.Popen(
+        self.antwortet = False
+        self.prozess = starte_dienst(
             ['whisper-server', '-m', self.modell, '-l', 'de', '--host', '127.0.0.1',
-             '--port', str(self.port), '-nt', '-sns'],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+             '--port', str(self.port), '-nt', '-sns'])
         for _ in range(120):                              # Modell laden dauert ein paar Sekunden
             if self.prozess.poll() is not None:
                 self.fehler = 'whisper-server ist abgestürzt'
@@ -310,6 +368,7 @@ class Erkennung:
             try:
                 urllib.request.urlopen('http://127.0.0.1:%d/' % self.port, timeout=1).read()
                 self.fehler = ''
+                self.antwortet = True
                 return True
             except OSError:
                 time.sleep(0.5)
@@ -317,8 +376,7 @@ class Erkennung:
         return False
 
     def stopp(self):
-        if self.prozess and self.prozess.poll() is None:
-            self.prozess.terminate()
+        beende_dienst(self.prozess)
 
     def erkenne(self, pcm8k, hinweis='', sprache='de'):
         """int16-Array (8 kHz) -> erkannter Text ('' bei Stille oder Fehler)."""

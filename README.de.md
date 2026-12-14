@@ -134,7 +134,7 @@ BrandMeister die Talkgroup als statische Talkgroup des Hotspots hinterlegen.
 
 Doppelklick auf `radio_gamemaster/start.command` – das Dashboard öffnet sich im Browser
 (http://127.0.0.1:8621/). Voreingestellt ist Englisch – nach dem deutschen Installer Deutsch; die
-Auswahl oben rechts schaltet um. Beenden mit Ctrl-C im Terminal-Fenster.
+Auswahl oben rechts schaltet um. Beenden mit Ctrl-C oder durch Schließen des Terminal-Fensters.
 Einzelheiten, der Ablauf für den Funkabend und das Anschließen eigener Spiele stehen in
 [`radio_gamemaster/README.de.md`](radio_gamemaster/README.de.md).
 

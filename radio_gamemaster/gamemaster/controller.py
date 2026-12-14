@@ -901,9 +901,14 @@ class Spielleiter:
         self.lokaler_funkspruch(pcm, 'PROBE')
 
     def stopp(self):
-        for netz in self.netze.values():
-            netz.trenne()
+        """Alles beenden. Die Hilfsdienste zuerst: Sie duerfen auch dann nicht uebrig bleiben,
+        wenn das Abmelden vom Funknetz haengt oder das Programm dabei abgewuergt wird."""
         self.erkennung.stopp()
         self.neural.stopp()
+        for netz in self.netze.values():
+            try:
+                netz.trenne()
+            except Exception:                            # ein Netz darf die anderen nicht aufhalten
+                pass
         if self.spiel:
             self.spiel.stopp()

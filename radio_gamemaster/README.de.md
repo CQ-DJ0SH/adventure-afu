@@ -13,6 +13,12 @@ tmv71-remote. Die Abschnitte unten beschreiben jeden Weg.
 Doppelklick auf `start.command` (oder `.venv/bin/python start.py`). Das Dashboard öffnet sich
 unter http://127.0.0.1:8621/ und ist nur auf diesem Mac erreichbar.
 
+Das Terminal-Fenster zeigt eine Übersicht (Funknetz, Rufzeichen, Spiel, ob der Sender scharf
+ist) und danach eine laufende Mitschrift: Meldungen, empfangene Funksprüche und was der
+Spielleiter sagt. Beenden mit Ctrl-C oder durch Schließen des Fensters – beides beendet auch
+den Erkennungs- und den Sprachdienst. Wird das Programm einmal hart abgewürgt, räumt ein
+kleiner Wächter-Prozess die beiden eine Sekunde später ab.
+
 ## Sprache
 
 Die Auswahl **Deutsch / English** oben rechts im Dashboard stellt alles gemeinsam um: Spieltexte und

@@ -12,6 +12,12 @@ directly, or your own FM radio through tmv71-remote. The sections below describe
 Double-click `start.command` (or `.venv/bin/python start.py`). The dashboard opens at
 http://127.0.0.1:8621/ and can only be reached on this Mac.
 
+The terminal window shows an overview (network, callsign, game, whether the transmitter is
+armed) and then a running log: messages, received overs and what the game master says. Quit
+with Ctrl-C or by closing the window – either way the recognition and voice services are
+stopped as well. Should the program ever be killed the hard way, a small watchdog process
+stops them a second later.
+
 ## Language
 
 The selector at the top right of the dashboard switches between **Deutsch** and **English**.

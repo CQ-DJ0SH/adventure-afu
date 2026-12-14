@@ -133,7 +133,7 @@ talkgroup as a static talkgroup of the hotspot at BrandMeister.
 
 Double-click `radio_gamemaster/start.command` – the dashboard opens in the browser
 (http://127.0.0.1:8621/). English is the default; the selector at the top right switches to
-German. Quit with Ctrl-C in the terminal window. Details, the procedure for a radio evening and how to connect your own
+German. Quit with Ctrl-C or by closing the terminal window. Details, the procedure for a radio evening and how to connect your own
 games are in [`radio_gamemaster/README.md`](radio_gamemaster/README.md).
 
 ## Status
