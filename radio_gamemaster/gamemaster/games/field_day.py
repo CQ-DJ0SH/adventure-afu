@@ -270,6 +270,8 @@ class Fieldday(Spiel):
 
     def _ort_text(self):
         zeilen = [ORTE[self.ort][1][self.s]]
+        if self.ort == 'parkplatz' and 'kofferraum_offen' not in self.flaggen:
+            zeilen.append(('Der Kofferraum ist noch zu.', 'Its trunk is still closed.')[self.s])
         if self.ort in ('mast', 'huette') and 'antenne' in self.flaggen:
             zeilen.append(self.t('mast_kabel'))
         elif self.ort == 'mast':

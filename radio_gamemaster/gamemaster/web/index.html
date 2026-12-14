@@ -124,7 +124,7 @@ header select#sprache { width: auto; padding: 3px 6px; font-size: 12px; }
       <label for="server" class="nur_dmr">Server</label><input type="text" id="server" data-cfg class="nur_dmr">
       <div class="zeile nur_dmr">
         <div><label for="tg">Talkgroup</label><input type="number" id="tg" data-cfg></div>
-        <div><label for="hotspot_endung" title="Zwei Ziffern, z. B. 01. Damit meldet sich der Spielleiter als eigener Hotspot an und HamTalk kann parallel verbunden bleiben.">Hotspot-Endung</label><input type="text" id="hotspot_endung" data-cfg maxlength="2" placeholder="leer"></div>
+        <div style="flex:0 0 4em"><label for="hotspot_endung" title="Hotspot-Endung: zwei Ziffern von 00 bis 99, z. B. 01. Damit meldet sich der Spielleiter als eigener Hotspot an und HamTalk kann parallel verbunden bleiben.">Endung</label><input type="text" id="hotspot_endung" data-cfg maxlength="2" inputmode="numeric" pattern="[0-9]{0,2}" placeholder="leer"></div>
         <div><label for="frequenz_mhz">MHz</label><input type="number" id="frequenz_mhz" data-cfg step="0.0125"></div>
       </div>
       <label for="passwort" id="pwzeile1"><span class="nur_dmr">Hotspot-Passwort (SelfCare) –</span><span class="nur_svx">Reflector-Schlüssel –</span><span class="nur_echolink">EchoLink-Passwort –</span> <span id="pwstand">nicht gespeichert</span></label>
@@ -285,8 +285,8 @@ const EN = {
    "Sprache des Spiels, der Ansagen, der Erkennung und dieser Seite": "Language of the game, the announcements, the recognition and this page",
    "BrandMeister-Anmeldung": "BrandMeister login",
    "Rufzeichen": "Callsign",
-   "Zwei Ziffern, z. B. 01. Damit meldet sich der Spielleiter als eigener Hotspot an und HamTalk kann parallel verbunden bleiben.": "Two digits, e.g. 01. The game master then logs in as a hotspot of its own and HamTalk can stay connected in parallel.",
-   "Hotspot-Endung": "Hotspot suffix",
+   "Hotspot-Endung: zwei Ziffern von 00 bis 99, z. B. 01. Damit meldet sich der Spielleiter als eigener Hotspot an und HamTalk kann parallel verbunden bleiben.": "Hotspot suffix: two digits from 00 to 99, e.g. 01. The game master then logs in as a hotspot of its own and HamTalk can stay connected in parallel.",
+   "Endung": "Suffix",
    "leer": "empty",
    "Hotspot-Passwort (SelfCare) –": "Hotspot password (SelfCare) –",
    "nicht gespeichert": "not stored",
