@@ -35,7 +35,7 @@ EN = {
     'Erkennung bereit nach %.0f s.': 'Recognition ready after %.0f s.',
     'Erkennung: %s': 'Recognition: %s',
     'Ausgabe': 'Output', 'nur Dashboard': 'dashboard only', 'auf Sendung': 'on air',
-    'nichts verstanden': 'nothing understood',
+    'nichts verstanden': 'nothing understood', 'Gespräch': 'conversation',
 }
 
 
@@ -120,6 +120,8 @@ def mitschrift(leiter, t, ende):
                 elif e['art'] == 'rx':
                     text = '„%s“' % kurz(e['text'], 70) if e.get('text') else f('(%s)' % t('nichts verstanden'), 'matt')
                     befehl = '  →  ' + f(e['befehl'], 'fett') if e.get('befehl') else ''
+                    if e.get('status') == 'gespraech':
+                        befehl = '  ' + f('(%s)' % t('Gespräch'), 'matt')
                     zeige('  %s  %s %s  %s%s' % (uhr(e['zeit']), f('◀', 'gruen'), f(str(e.get('rufzeichen', '')), 'gruen', 'fett'), text, befehl))
                 elif e['art'] == 'tx':
                     wo = t('auf Sendung') if e.get('status') in ('sendet', 'gesendet') else t('nur Dashboard')

@@ -8,6 +8,10 @@ CQ ruft, bevor das Antennenkabel dran ist, dem brennt die Endstufe durch – ein
 gibt es nicht, das Spiel ist verloren. Das Geraet warnt vorher. Das Spiel kennt Deutsch und
 Englisch; der Spielstand ist von der Sprache unabhaengig. Vorschlaege und der Loesungsweg
 werden aus der aktuellen Lage berechnet.
+
+Im Spassmodus (Schalter im Dashboard) kommen Slapstick und Nebensachen dazu: Jede Panne passiert
+einmal, die Geranie im Blumentopf laesst sich giessen, auf dem Mast sitzt eine Kraehe. Auf Punkte
+und Loesungsweg hat das keinen Einfluss.
 """
 from collections import deque
 
@@ -65,11 +69,12 @@ DINGE = {
 # feste Dinge (nicht tragbar): Name fuer Vorschlaege
 FEST = {'kofferraum': ('Kofferraum', 'trunk'), 'topf': ('Blumentopf', 'flowerpot'), 'tuer': ('Tür', 'door'),
         'mast': ('Mast', 'mast'), 'funkgeraet': ('Funkgerät', 'radio'), 'schublade': ('Schublade', 'drawer'),
-        'cq': ('CQ', 'CQ')}
+        'cq': ('CQ', 'CQ'), 'kraehe': ('Krähe', 'crow')}
 VERB = {'nimm': ('nimm', 'take'), 'lege': ('lege', 'drop'), 'schau': ('untersuche', 'examine'), 'oeffne': ('öffne', 'open'),
         'verbinde': ('verbinde', 'connect'), 'klettere': ('klettere', 'climb'), 'schalte': ('schalte', 'switch'),
         'rufe': ('rufe', 'call'), 'trinke': ('trinke', 'drink'), 'inventar': ('Inventar', 'inventory'),
-        'hilfe': ('Hilfe', 'help'), 'punkte': ('Punkte', 'score'), 'gehe': ('gehe', 'go'), 'benutze': ('benutze', 'use')}
+        'hilfe': ('Hilfe', 'help'), 'punkte': ('Punkte', 'score'), 'gehe': ('gehe', 'go'), 'benutze': ('benutze', 'use'),
+        'giesse': ('gieße', 'water')}
 
 # ---- Woerter je Sprache: wort -> (art, id) --------------------------------------------------
 def _tafel(**gruppen):
@@ -91,10 +96,12 @@ WORTE = {
               'verbinde': 'verbinde verbinden anschließen schließe stecke befestige montiere',
               'klettere': 'klettere klettern steige steig', 'schalte': 'schalte einschalten starte',
               'rufe': 'rufe rufen funke', 'trinke': 'trinke trinken', 'inventar': 'inventar',
-              'hilfe': 'hilfe', 'punkte': 'punkte punktestand', 'benutze': 'benutze verwende'},
+              'hilfe': 'hilfe', 'punkte': 'punkte punktestand', 'benutze': 'benutze verwende',
+              'giesse': 'gieße giesse gießen giessen gieß wässere bewässere'},
         ding={'schluessel': 'schlüssel schluessel', 'batterie': 'batterie akku', 'leiter': 'leiter',
               'kabel': 'kabel koaxkabel antennenkabel', 'mikrofon': 'mikrofon mikro', 'kaffee': 'kaffee thermoskanne kanne',
-              'kofferraum': 'kofferraum auto wagen', 'topf': 'blumentopf topf', 'tuer': 'tür tuer hütte',
+              'kofferraum': 'kofferraum auto wagen', 'topf': 'blumentopf topf blume blumen geranie',
+              'kraehe': 'krähe kraehe vogel', 'tuer': 'tür tuer hütte',
               'mast': 'mast antenne', 'funkgeraet': 'funkgerät funkgeraet gerät station', 'schublade': 'schublade tisch',
               'cq': 'cq', 'alles': 'alles'}),
     'en': _tafel(
@@ -102,16 +109,16 @@ WORTE = {
         verb={'gehe': 'go walk', 'nimm': 'take grab pick', 'lege': 'drop', 'schau': 'look examine inspect search read',
               'oeffne': 'open lift', 'verbinde': 'connect attach plug mount', 'klettere': 'climb',
               'schalte': 'switch turn power', 'rufe': 'call transmit', 'trinke': 'drink', 'inventory': 'inventory',
-              'hilfe': 'help', 'punkte': 'score points', 'benutze': 'use'},
+              'hilfe': 'help', 'punkte': 'score points', 'benutze': 'use', 'giesse': 'water watering'},
         ding={'schluessel': 'key', 'batterie': 'battery', 'leiter': 'ladder', 'kabel': 'cable coax',
               'mikrofon': 'microphone', 'kaffee': 'coffee thermos flask', 'kofferraum': 'trunk boot car',
-              'topf': 'flowerpot pot', 'tuer': 'door hut cabin', 'mast': 'mast antenna aerial',
+              'topf': 'flowerpot pot flower flowers geranium', 'kraehe': 'crow bird', 'tuer': 'door hut cabin', 'mast': 'mast antenna aerial',
               'funkgeraet': 'radio transceiver', 'schublade': 'drawer table', 'cq': 'cq', 'alles': 'everything all'}),
 }
 WORTE['en']['inventory'] = ('verb', 'inventar')
 
 # typische Hoerfehler der Erkennung
-ALIASE = {'de': {'seku': 'cq', 'zeku': 'cq', 'cecu': 'cq', 'mikrophon': 'mikrofon', 'schlüsse': 'schlüssel'},
+ALIASE = {'de': {'giese': 'gieße', 'gieße': 'gieße', 'seku': 'cq', 'zeku': 'cq', 'cecu': 'cq', 'mikrophon': 'mikrofon', 'schlüsse': 'schlüssel'},
           'en': {'seekyou': 'cq', 'sequ': 'cq', 'mic': 'microphone', 'aerials': 'aerial'}}       # nicht 'mike': Funkalphabet
 
 PUNKTE = {'schluessel': 10, 'tuer_offen': 10, 'antenne': 20, 'strom': 20, 'mikro': 10, 'an': 10, 'qso': 20}
@@ -210,6 +217,66 @@ TEXTE = {
     'und': (' und ', ' and '),
 }
 
+# ---- Spassmodus: Pannen (jede einmal) und Nebensachen ---------------------------------------
+SPASS = {
+    'kofferraum': ('Die Heckklappe klemmt, gibt dann plötzlich nach, und du sitzt im Schotter. Immerhin ist sie jetzt auf.',
+                   'The tailgate sticks, then gives way all at once, and you sit down in the gravel. At least it is open now.'),
+    'topf': ('Eine empörte Kellerassel räumt das Feld.', 'An indignant woodlouse leaves the scene.'),
+    'leiter': ('Beim Umdrehen räumst du mit der Leiter ein Regal leerer Farbdosen ab. Es scheppert lange.',
+               'Turning round, you sweep a shelf of empty paint tins away with the ladder. The clatter goes on for a while.'),
+    'kabel': ('Die Rolle wickelt sich ab und einmal um dein Bein. Du tust, als wäre das Absicht.',
+              'The reel unwinds and wraps itself once round your leg. You act as if that was the plan.'),
+    'klettern': ('Auf halber Höhe merkst du, dass ein Schnürsenkel offen ist. Jetzt ist es auch egal.',
+                 'Halfway up you notice that a shoelace is undone. Too late to care now.'),
+    'kabel_oben': ('Unten trifft die Rolle zielsicher den einzigen Blecheimer weit und breit. Die Krähe fliegt beleidigt eine Runde.',
+                   'Down below the reel hits the only tin bucket far and wide. The crow flies an offended lap.'),
+    'tuer': ('Beim Hineingehen stößt du dir den Kopf am Türrahmen. Der Rahmen hat schon viele Köpfe gesehen.',
+             'Going in, you bang your head on the door frame. That frame has met many heads before.'),
+    'schublade': ('Sie kommt allerdings gleich ganz heraus: Auf deinem Fuß landen drei Kugelschreiber und ein Stapel alter QSL-Karten.',
+                  'It comes out all the way, though: three ballpoint pens and a pile of old QSL cards land on your foot.'),
+    'batterie': ('Die Batterie ist schwerer als gedacht. Du trägst sie mit sehr geradem Rücken und sehr rotem Kopf.',
+                 'The battery is heavier than expected. You carry it with a very straight back and a very red face.'),
+    'mikrofon': ('Das Spiralkabel hat sich mit sich selbst verknotet. Du entwirrst es fast ganz.',
+                 'The coiled cord has tied itself in knots. You untangle nearly all of it.'),
+    'einschalten': ('Aus dem Lautsprecher kommt erst ein Rundfunksender mit Blasmusik, dann endlich Rauschen.',
+                    'The loudspeaker first plays a broadcast station with brass band music, then at last just hiss.'),
+    'kaffee': ('Du verbrennst dir die Zunge und sagst etwas, das nicht ins Logbuch gehört.',
+               'You burn your tongue and say something that does not belong in the logbook.'),
+    'kraehe_ruf': ('Sie gibt dir fünf und neun.', 'It gives you five and nine.'),
+    'gewonnen': ('Vor Freude wirfst du den Kaffeebecher um. Er verfehlt das Logbuch um einen Fingerbreit.',
+                 'In your joy you knock the coffee mug over. It misses the logbook by a finger\'s width.'),
+    'durchgebrannt': ('Aus dem Lüfter steigt ein Rauchring. Ein sehr schöner sogar.',
+                      'A smoke ring rises from the fan. A very nice one, in fact.'),
+    # Nebensachen
+    'geranie_durstig': ('Die Geranie darin lässt die Blätter hängen. Die könnte mal jemand gießen.',
+                        'The geranium in it is drooping. Somebody should water it some time.'),
+    'geranie_wach': ('Die Geranie darin steht stramm wie ein Antennenmast.', 'The geranium in it stands as straight as an antenna mast.'),
+    'giessen_ohne': ('Womit denn? Die Gießkanne hat seit dem letzten Fieldday niemand mehr gesehen. '
+                     'Flüssig ist hier oben höchstens der Kaffee in der Hütte.',
+                     'What with? Nobody has seen the watering can since the last field day. '
+                     'The only liquid up here is the coffee in the hut.'),
+    'giessen': ('Du gießt einen guten Schluck Kaffee in den Blumentopf. Die Geranie richtet sich auf und wirkt plötzlich sehr wach.',
+                'You pour a good swig of coffee into the flowerpot. The geranium straightens up and suddenly looks wide awake.'),
+    'giessen_schon': ('Die Geranie hat genug Koffein für heute. Sie zittert schon ein wenig.',
+                      'The geranium has had enough caffeine for today. It is trembling a little already.'),
+    'giessen_fern': ('Die Blume steht im Topf neben der Hüttentür, auf der Wiese.', 'The flower is in the pot next to the hut door, on the meadow.'),
+    'kraehe': ('Die Krähe sitzt oben auf dem Mast und beobachtet dich wie ein Prüfer von der Behörde.',
+               'The crow sits on top of the mast and watches you like an examiner from the authority.'),
+    'kraehe_oben': ('Die Krähe rückt einen halben Meter zur Seite und schaut dir auf die Finger.',
+                    'The crow moves half a metre aside and watches your every move.'),
+    'kraehe_mast': ('Oben sitzt eine Krähe.', 'A crow sits at the top.'),
+    'ding': {'batterie': ('Eine Autobatterie. Auf dem Aufkleber steht: Eigentum des Ortsverbands, bitte NICHT für die Kaffeemaschine.',
+                          'A car battery. The label says: property of the radio club, NOT for the coffee machine please.'),
+             'schluessel': ('Ein Schlüssel mit einem Anhänger in Form eines Morsetasters.', 'A key with a fob shaped like a Morse key.'),
+             'leiter': ('Eine Aluleiter. Auf jeder Sprosse klebt ein anderer Contest-Aufkleber.',
+                        'An aluminium ladder. Every rung carries a different contest sticker.'),
+             'kabel': ('Zwanzig Meter Koaxkabel. Jemand hat mit Filzstift draufgeschrieben: diesmal bitte das gute.',
+                       'Twenty metres of coax. Someone has written on it with a felt pen: the good one this time, please.'),
+             'mikrofon': ('Ein Handmikrofon. Die Sprechtaste ist von vielen Fielddays blank poliert.',
+                          'A hand microphone. Many field days have polished its talk key to a shine.'),
+             'kaffee': ('Eine Thermoskanne mit dem Aufdruck: Ohne Kaffee kein QSO.', 'A thermos flask with the words: no coffee, no QSO.')},
+}
+
 ETAPPEN = {'batterie': ('Batterie aus dem Auto holen', 'Get the battery from the car'),
            'schluessel': ('Schlüssel finden', 'Find the key'),
            'schuppen': ('Leiter und Kabel holen', 'Fetch ladder and cable'),
@@ -252,6 +319,20 @@ class Fieldday(Spiel):
             self.flaggen.add(flagge)
             self.punkte += PUNKTE.get(flagge, 0)
 
+    def _panne(self, kennung):
+        """Im Spassmodus: die Panne zu dieser Stelle, jede nur einmal im Spiel ('' sonst)."""
+        if not self.spass or 'spass_' + kennung in self.flaggen:
+            return ''
+        self.flaggen.add('spass_' + kennung)
+        return ' ' + SPASS[kennung][self.s]
+
+    def _einmal(self, kennung):
+        """Wahr nur beim ersten Mal: Kein Slapstick wiederholt sich, wenn man wieder an dieselbe Stelle kommt."""
+        if not self.spass or 'spass_' + kennung in self.flaggen:
+            return False
+        self.flaggen.add('spass_' + kennung)
+        return True
+
     def _sichtbar(self, ding):
         versteck = DINGE[ding][3]
         return self.wo[ding] == self.ort and (versteck is None or versteck in self.flaggen)
@@ -270,6 +351,12 @@ class Fieldday(Spiel):
 
     def _ort_text(self):
         zeilen = [ORTE[self.ort][1][self.s]]
+        if self.ort == 'wiese':
+            geranie = 'geranie_wach' if 'spass_gegossen' in self.flaggen else 'geranie_durstig'
+            if self._einmal(geranie):
+                zeilen.append(SPASS[geranie][self.s])
+        if self.ort == 'mast' and self._einmal('kraehe_mast'):
+            zeilen.append(SPASS['kraehe_mast'][self.s])
         if self.ort == 'parkplatz' and 'kofferraum_offen' not in self.flaggen:
             zeilen.append(('Der Kofferraum ist noch zu.', 'Its trunk is still closed.')[self.s])
         if self.ort in ('mast', 'huette') and 'antenne' in self.flaggen:
@@ -338,12 +425,15 @@ class Fieldday(Spiel):
                 return self.t('tuer_zu')
             self._setze('tuer_offen')
             vorweg = self.t('tuer_auf') + '\n'
+        if ziel == 'huette':
+            vorweg = (vorweg.rstrip('\n') + self._panne('tuer')).strip()
+            vorweg += '\n' if vorweg else ''
         if ziel == 'spitze' and 'leiter_steht' not in self.flaggen:
             if not self._hat('leiter'):
                 return self.t('ohne_leiter')
             self._setze('leiter_steht')
             self.wo['leiter'] = 'verbaut'
-            vorweg = self.t('leiter_stellen') + '\n'
+            vorweg = self.t('leiter_stellen') + self._panne('klettern') + '\n'
         self.ort = ziel
         return vorweg + self._ort_text()
 
@@ -380,7 +470,7 @@ class Fieldday(Spiel):
         self.wo[ding] = 'hand'
         if ding == 'schluessel':
             self._setze('schluessel')
-        return self.t('genommen') % DINGE[ding][0][self.s]
+        return self.t('genommen') % DINGE[ding][0][self.s] + (self._panne(ding) if ding in SPASS else '')
 
     def _tu_lege(self, ding):
         if ding not in DINGE or not self._hat(ding):
@@ -413,8 +503,11 @@ class Fieldday(Spiel):
             return self.t('mast_kabel') if 'antenne' in self.flaggen else self.t('mast_schau')
         if ding == 'tuer' and self.ort == 'wiese':
             return self.t('tuer_schon') if 'tuer_offen' in self.flaggen else self.t('tuer_zu')
+        if ding == 'kraehe' and self.spass and self.ort in ('wiese', 'mast', 'spitze'):
+            kraehe = 'kraehe_oben' if self.ort == 'spitze' else 'kraehe'
+            return SPASS[kraehe][self.s] if self._einmal('schau_' + kraehe) else self.t('nichts_besonderes')
         if ding in DINGE and (self._hat(ding) or self._sichtbar(ding)):
-            return self.t('nichts_besonderes')
+            return SPASS['ding'][ding][self.s] if self._einmal('schau_' + ding) else self.t('nichts_besonderes')
         return self.t('nicht_hier')
 
     def _tu_oeffne(self, ding):
@@ -422,17 +515,17 @@ class Fieldday(Spiel):
             if 'kofferraum_offen' in self.flaggen:
                 return self.t('koffer_schon')
             self._setze('kofferraum_offen')
-            return self.t('koffer_auf')
+            return self.t('koffer_auf') + self._panne('kofferraum')
         if ding == 'topf' and self.ort == 'wiese':
             if 'topf_gehoben' in self.flaggen:
                 return self.t('topf_schon')
             self._setze('topf_gehoben')
-            return self.t('topf')
+            return self.t('topf') + self._panne('topf')
         if ding == 'schublade' and self.ort == 'huette':
             if 'schublade_offen' in self.flaggen:
                 return self.t('schublade_schon')
             self._setze('schublade_offen')
-            return self.t('schublade_auf')
+            return self.t('schublade_auf') + self._panne('schublade')
         if ding == 'tuer' and self.ort == 'wiese':
             if 'tuer_offen' in self.flaggen:
                 return self.t('tuer_schon')
@@ -462,7 +555,7 @@ class Fieldday(Spiel):
                 return self.t('kabel_falsch')
             self.wo['kabel'] = 'verbaut'
             self._setze('antenne')
-            return self.t('kabel_oben')
+            return self.t('kabel_oben') + self._panne('kabel_oben')
         if self.ort != 'huette':
             return self.t('nur_huette')
         self.wo[ding] = 'verbaut'
@@ -480,11 +573,11 @@ class Fieldday(Spiel):
         if 'strom' not in self.flaggen:
             return self.t('ohne_strom')
         self._setze('an')
-        return self.t('eingeschaltet') + ('' if 'antenne' in self.flaggen else ' ' + self.t('ohne_antenne_an'))
+        return self.t('eingeschaltet') + self._panne('einschalten') + ('' if 'antenne' in self.flaggen else ' ' + self.t('ohne_antenne_an'))
 
     def _tu_rufe(self, ding):
         if self.ort != 'huette':
-            return self.t('ruf_draussen')
+            return self.t('ruf_draussen') + self._panne('kraehe_ruf')
         if 'an' not in self.flaggen:
             return self.t('ruf_aus') if 'strom' in self.flaggen else self.t('ohne_strom')
         if 'mikro' not in self.flaggen:
@@ -492,15 +585,28 @@ class Fieldday(Spiel):
         if 'antenne' not in self.flaggen:               # Senden ohne Antenne: die Endstufe brennt durch
             self.flaggen.add('durchgebrannt')
             self.beendet = True
-            return self.t('durchgebrannt') % (self.t('punkte') % self.punkte)
+            return self.t('durchgebrannt') % (self._panne('durchgebrannt').strip() + ' ' + self.t('punkte') % self.punkte).strip()
         self._setze('qso')
         self.beendet = True
-        return self.t('gewonnen') % (self.t('punkte') % self.punkte)
+        return self.t('gewonnen') % (self._panne('gewonnen').strip() + ' ' + self.t('punkte') % self.punkte).strip()
 
     def _tu_trinke(self, ding):
         if self._hat('kaffee') or self._sichtbar('kaffee'):
-            return self.t('kaffee')
+            return self.t('kaffee') + self._panne('kaffee')
         return self.t('kein_kaffee')
+
+    def _tu_giesse(self, ding):
+        """Nebensache im Spassmodus: die Geranie im Blumentopf giessen (mit dem, was da ist)."""
+        if not self.spass or ding not in (None, 'topf'):
+            return self.t('unklar')
+        if self.ort != 'wiese':
+            return SPASS['giessen_fern'][self.s]
+        if 'spass_gegossen' in self.flaggen:
+            return SPASS['giessen_schon'][self.s]
+        if not self._hat('kaffee'):
+            return SPASS['giessen_ohne'][self.s]
+        self.flaggen.add('spass_gegossen')
+        return SPASS['giessen'][self.s]
 
     # ---- Vorschlaege und Loesungsweg ----
     def _satz(self, verb, ding=None):
@@ -589,6 +695,8 @@ class Fieldday(Spiel):
         if self.ort == 'spitze' and self._hat('kabel'):
             liste.append(('verbinde', 'kabel'))
         liste += [('nimm', d) for d in DINGE if self._sichtbar(d)]
+        if self.spass and self.ort == 'wiese' and self._hat('kaffee') and 'spass_gegossen' not in f:
+            liste.append(('giesse', 'topf'))
         liste += [(r,) for r in ORTE[self.ort][2]]
         if not any(self._hat(d) for d in DINGE):
             liste.append(('schau', 'funkgeraet') if self.ort == 'huette' else ('hilfe',))
@@ -609,6 +717,12 @@ class Fieldday(Spiel):
         return {}
 
     def erkennungshinweis(self):
+        if self.spass:
+            return self._hinweis() + (' Water flower, examine crow, drink coffee.' if self.code == 'en'
+                                      else ' Gieße Blume, untersuche Krähe, trinke Kaffee.')
+        return self._hinweis()
+
+    def _hinweis(self):
         if self.code == 'en':
             return ('Field day game: go north, south, east, west, up, down. Take key, take battery, take ladder, take cable, '
                     'open trunk, examine flowerpot, open drawer, take microphone, connect cable, connect battery, '

@@ -21,6 +21,10 @@ class Spiel:
     #: True, sobald das Spiel zu Ende ist (danach nur noch Neustart)
     beendet = False
 
+    #: Spassmodus: Der Spielleiter setzt das, wenn der Schalter im Dashboard an ist. Ein Spiel, das
+    #: ihn kennt, streut dann Slapstick und Nebensachen ein – ohne Einfluss auf Punkte und Loesung.
+    spass = False
+
     def start(self):
         """Beginnt das Spiel und liefert den Eroeffnungstext."""
         raise NotImplementedError

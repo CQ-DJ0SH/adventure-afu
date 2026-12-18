@@ -18,6 +18,12 @@ with Ctrl-C or by closing the window – either way the recognition and voice se
 stopped as well. Should the program ever be killed the hard way, a small watchdog process
 stops them a second later.
 
+The dashboard has two views, switched with the button next to the title; the choice is remembered. **Operation**
+is for the radio evening: channel and log large, next to them starting and pausing the game,
+suggestions, command and announcement, transmit queue. **Settings** holds radio network and
+credentials, game flow, saved games, speech output and the test without radio, each as a
+collapsible card.
+
 ## Language
 
 The selector at the top right of the dashboard switches between **Deutsch** and **English**.
@@ -58,6 +64,10 @@ Good to know:
 - Audio is Opus (needs `brew install opus`; the installer takes care of it). The voice goes
   out wider than on DMR: 16 kHz sample rate, speech up to 7 kHz. What a listener gets of it
   depends on their node – an FM repeater behind it cuts off at about 3 kHz.
+- **FM-Funknetz** has its own entry in the network selector. It is the same way with settings of
+  its own; reflector (`reflector-network.eu`) and port (5308) are preset as an example and can be
+  changed. That lets you switch between two reflectors without retyping. Please observe the
+  rules of the network and ask the operator before running a game there.
 - The program speaks reflector protocol version 2 (login with a key). Current reflectors
   still accept it; a reflector that insists on certificates (version 3 only) will not work.
 
@@ -171,7 +181,7 @@ without `SPRACHEN` simply stays German.
 - **Reception needs a static talkgroup:** the master only delivers a talkgroup to the hotspot if
   it is registered for it (BrandMeister dashboard → "My hotspots" → hotspot ID → "Edit" →
   "Static Talkgroups"). After connecting, the log tells you whether the entry exists.
-- **"Hear reception"** (top right) turns off playback of received transmissions; the game's
+- **"Live reception"** (top right, only effective with "Sound in browser") turns off playback of received transmissions; the game's
   announcements stay audible.
 - The software vocoder `blip25-vocoder` is, according to its author, intended only for research
   and interoperability (US patent 8359197 runs until May 2028).
@@ -210,6 +220,35 @@ costs time – four minutes per step, one per bearing, three per search – and 
 finish closes: that is the only way to lose. The hiding places are drawn anew for every game, but
 always so that the time is plenty (the direct way needs at most 80 minutes). About 15 moves,
 100 points. Commands: north, south, east, west, bearing, search, map, time.
+
+## Fun mode and a new game
+
+The **Fun mode** switch (Settings, "Game flow" card) applies to Field Day and Fox Hunt and takes effect at
+once, even in a running game. Small mishaps then happen – each only once: the tailgate sticks,
+the cable reel hits the only tin bucket, the stream leaves you with a wet shoe. There is also
+side business of no use at all: in Field Day the geranium in the flowerpot can be watered
+(**water flower** – though there is only coffee) and the crow on the mast looked at; in Fox Hunt
+you can say **rest**, **drink** and **shout**. Points, time and solution stay the same.
+
+When a game is over, the game master offers a new one in every game: "Say new game to play
+again." Whoever radios **new game** or **play again** restarts the same game; the dashboard shows
+a button for it among the suggestions.
+
+## Conversation or game command
+
+The channel is not only used for playing. The switch **Recognise conversation between
+participants** (Settings, "Game flow" card, on by default) makes sure such overs are neither counted as a move
+nor answered with "I did not understand that". An over counts as conversation if it
+
+- is addressed to another station ("G4ABC from DK1FO, …") and more than a bare command follows,
+- contains a question to the round or small talk ("what do you think", "should we", "I think",
+  "thanks for the report", "see you"),
+- is long and contains hardly any words the game knows.
+
+When in doubt it stays a command. The log then shows "conversation – not counted"; the command
+the program would have found in it can be played there by hand. To be on the safe side, start
+with "game master, …" or "command …" – that always counts as a move. The detection uses fixed
+rules on the recognised text, not a language model.
 
 ## Pausing the game
 

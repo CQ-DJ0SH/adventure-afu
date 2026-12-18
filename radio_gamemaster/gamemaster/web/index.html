@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <title>Funk-Spielleiter</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Logo (gamemaster/web/logo.svg) als Favicon, eingebettet: die Seite bleibt eine einzige Datei -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJGdW5rLVNwaWVsbGVpdGVyIj4KICA8cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNCIgZmlsbD0iIzBiMTAxNiIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM5YzVlMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgPHBhdGggZD0iTTIyIDU0IDMyIDMxIDQyIDU0TTI2LjUgNDRoMTEiLz4KICAgIDxwYXRoIGQ9Ik0yNC4yIDI5LjhBMTEgMTEgMCAwIDEgMjQuMiAxNC4yTTM5LjggMjkuOEExMSAxMSAwIDAgMCAzOS44IDE0LjIiLz4KICAgIDxwYXRoIGQ9Ik0xOC42IDM1LjRBMTkgMTkgMCAwIDEgMTguNiA4LjZNNDUuNCAzNS40QTE5IDE5IDAgMCAwIDQ1LjQgOC42IiBvcGFjaXR5PSIuNTUiLz4KICA8L2c+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIyMiIgcj0iNC41IiBmaWxsPSIjM2RkYzg0Ii8+Cjwvc3ZnPgo=">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAs5ElEQVR42u2deXBf13XfP/e9374DIEGCAPdN4L4vEjeZ2mwndsZ2XDuLl2ZrnLRN6qQz6TSdzHSm7bQziSfxZHFcO2nsJk7qJbKtaLFMihJJkSJFijsp7hsWYvvt23vv9o/7QFEUSNxHAsQPwO/MYDQC8QPeu/f7zjvn3O/5HsEoWjTVfL9/ngrMBuYD64EWoMn97zQgBQQAQd1qzWwgB/QAHUA30AecAI4B19yv8lAfzg90j9qFiUcIZD8wF1gL7ACWAouBiPtVt/FvFaAEdLrgPgi8AZwEBh4FsMUjAHKLC+CPAZuAmYBZ3/tJYxnXa78MvAAcd4E/KsAWowRmAbQDnwZ+Dljieui6TW7rAnYD3wZ2uWHLiIJajDCQccOILwCfAebU97BuQ1jBBfZfAa8AxZECthhBIDcBnwO+BCyo71ndNCwPPA/8CfDWSIQh5giAWQBPAn8G/Bowpb5PddO0ALAc+AgQcpPHIkAgFKVayo8+oO8CcwL4PeB/AcsAo75HdXsAS7iFg1XAGVQp8IFAbT4EmBcBf+yGGPH6ntTtIc1wQ9UngX7XW8tAKOoJ2KYukAOh6J3f2gj8NfBs3SvXbYStCXgacIDDgOXFW2sB+i4wPwP8pft6qFvdRsOCwFbUgdsB3BNHHVAPC+i7woyfAf4cWFhf87qNsvncSKAB2DsI6ocC9F1gfsYF85z6WtftEcbVa4Ao6gi9MpyXNjXBvNENM+qeuW5jBWoJ7APs+4Ha1Kxm/HU9Zq7bGJqJYmT24R7A3AvU5jBJYAJVmnu2vqZ1G2Pzo5iaR4BL94qnzft4Z4E6NPkS9dJc3WrDYijS20+AgaG8tHkf7/wk6gRwfByaSPnB74l6b4D2eo2ftWp1vfWrQ8XT5j28cxOKm7FsvGyOEY7ga2jCl2rACEdASmS1Ugf1EGslfD58yQZ8jU2YsTjC9OFUKiCd8bJeS4BTwOm742nfPRLBzwHbx8HuIEw/4fmLiCxehq+hSW2IlFiZAYpnT1J493Qd2HcGos3TiS1bQ6ClDeFXFHWnXKJ89SL5k+9gDfSNh7WKAl92qx4dQ4Ycd4Qai1F0vinjAcyx1RtIrHscXyIFpoEwTYRp4ovGCc6YhQgEqHTdBMeZ9J452Dab1LZnCM6YifD7Ee56GYEQgeYW/FOnUe3pxinkxwOo24BeVH36tpc2h0gEv4xql6ppE4ZJbNU6YivWg+lDlSnfD3gMg0DTVOxCnuqtrsnrpaXEjCdIbn0Kf+NUpHSGdBC+WBx/41Qq3R04xUKtr5cAZgH/giIzUS3lP1C9aEd1mtQ6mokuX0Ns5XowzSHAfIcX9/mJLFqCEQ4PnThOEgvNno+/qfkeYB7EvSQwrYXklp34kg3jYb0WAb9w5zeMu2LnTzMOjrbDCx4jtmrDPTzzBzfJTKQwI7HJG24YBv4pzQhj+OqrlJJgSyvxjVtvJ9c1bp9BNV4TTTW/z0O3oBpaa/rVGWhpI752E4Y/MCyY36tICYRv8vboCmEgTJ+HZZaEZs0ltnI9wuer9dtbzB0Hf3cCeodbDqlZMPsaGklu2oYvnkCi7zmk4+BUK5M3H3RsVenxGtYtWUGkfUWt354JfNKtfNwGtN9NBGvUjUmMYIj42s1uHKgPZiEE1d5u7Fx2UieF5c4bSNvytOaYPmIr1xFsm13roccG3DOTQUDPRYnA1GxCG2lfQWjOAk+eGQROpUzhzAlkpcxktvK1S1Q6riOE4QnUZiRKfO1mzHiylkHdCOy8E9BrBwPrWvQuwdZZRJetAk+bIZBWldyRg5SuXpzcBytC4BSLZA6+QbWnC+FhLaSU+KdOI7ZyXa3nIVuAmHFH/GzWIpjNaIzYmo1ulUJqgxnbIn/8bfInj9QPVVxQV3u6Se/dRbWv1xOoQRBe2E5o7oJa9tKrgAUGSgV0aa1uQqR9BYFpM+5bPx0iCyJ/+ji5dw4hLasO5jvWs9J1k8ybr2FlMx5ALTH8fmIr1mEmUrUK6gZgtYGStF1ci9450DydyKKleBF4EkJQvnqJ3NGDdQ7HPUBdvn6F3OE3FSFJc22llPgapxBdsgKMmmQTh4AnDJQ+c83J2YpAgOiKdZgx/VBDCEGlq4PMwdfHw9HtmIK6cP4MuWOHwLE9fTS8cAnBGTNr1UvPN1CtLbUFaCkJts0h2DbHQ4lOYBcKZA/twxro9wZmKVWt1rHBcZC2Xdtxt5RI20Y6znvXKz1er2OTP3GU0uULCPRDDzMcIbJkJcIfqMk42oc6IawpM0Ihou3LMfw+fUA7NvljhynfvOYNzI6DEYkSeWwZwbY5GIEAViZN4exJytcvK2DXkqd3HMxEimj7ckUBNU2qA30UTh+j0nlTeU6d6xUCWSmTfftNfA2N+BunaK21lA7BGbMIts6idPl8rb0FUz4Umb+2vPOseW4iqB9qFK9eonD2hBueCO2/FV64hGmf/RViq9ZjRGPq49Km0t1F34vfp/eH/4idz9XMxkVXrmPaZ3+VSPtyjGDYBblF+fpVen70T/S99M+q5q4Jaqu/l9zRt0hu2el63eHX3Aj4ibQvp9JxHafG6vtmIBT9fdRMk5oAsxGOkNiwBV8ypRloCKxclsz+3diZAX3gOQ7hhUuY+bt/SGzVelVjlfL2A2HGE0SXrUYEAuRPHAHHYkzHvTgO0RVrmfk7f0hk8VKEab53vULgb2gktnId0qqqB1s6etcrBHZmADOWIDClWR84kRhWfy9WX09NeWmjZsDsxmjBGTMJTJ2m7Z2llBTPnvDGd3Yc/M3TmfFrv0N4wWNuDCo/8DPC9NH04U+SWP840pFj+qCbiRTTPvurBFtnDXm90nEQgSDN/+qLpLY/i5cDVWlZ5E8cwcqmteNpwx8gvOCxmoulDdS0qdpIvv1BtUiaJ1JCCKrdHeTPntDPuqXEiMaY9ou/TnT5GgWO+wEpGiW17RmX3TdGeHYcou3LibQvV4ng/e4tEmXaL/060WWr9RNbN/TInzyqXe+XUhKY3kpgWov3hHSUAV0bj5hbdw5Mb9X3zpZN/sxxHO0YVzWINv/852jY+VG9V7KEQEvr2HKDhSDQ0qZi5uGuwXEItLQx4ze+THD2fH1QS0nxwjmqPd2aBy6KMBaetwgMX00BujYCIMMgOHseRjColZgI99SrfPWipztI7XiOKR//rMvzlVobhzC0yPGjhmdQMbOHeDuycAktX/gtfKlGvQdRCJxCThG5bFvfCbXOUvlOjdSla+PIR0rMSIxg62xPcV/h7AmcUknvmXQcoktXM/2XfwMjHNXfACGwcxmcUnHMkh8pJdWBPjcx1Q1TbBIbtzL105+/3d2t8+SUrlygekuPwCSRmLG4OmipIQ9dE8lgYPoMfImkVrghXKJN+cZVPe/sxs1TP/XLBKa3eor5pGWROfA6Trk0dh7aEBROH6N8/aq3N4Vh0Pjsx4mtWKcOjTQQ7RQLFC+cvX+s/r69MAjOmlszyWFtANr0qUXRbBOSjqR48Zw63tZAtJQO8XWPE1+1UXujFJAMcscPM7DnlTHOlg0qnTfp+dE/qQdL6NfZffEkTR/9pGIrar6VStcuYaUH9Ly0lPinTMPX0FgTYcfYA9oNNwJTpmktiEBgZ9OUr13W39REA00f/gRGyEPnt2FQunKBjv/9p1i9t8a+1iol/S8/T++Pv+vpWF46DrHVG4mv2aiXbAuBnc1QvnpJ++1qhEIEps2oe+jBBfFPmYqp2ycoBOWO61jZtB7IpCS5eTvRpSs1X7vcPmzo/Nu/oHjuVG2wy4TAKRfp/se/IXton37oISVmOErTRz6JT7frREpK1y7hlMtab0AhDIItbTXRUDv2OyWM25wErQS+WqF87ZIeS0xKfE1TafzwJzACQX3glIp0fetrpN98rbaoksLA6u/l5te/Qv7MCe1rk45NdNkaEpu2aVY8wOq9RbX3lnbY4WuaihlLjHnYMea7ZQSC+Jum6nkCBHYuS7W7C91aXWrb00QWtuvHzo5D7wvfpffF79cm484wKF+9RMfXv0K166Z2W5oRDNL0kU/ga5yiATqBUy5R6biueSag3gK+VOMk99BSlX18yUbt+K7SdRO7qKG9Nih/tWWn/smjYVA4d5Ke731bn+Az9P4iHYm0HVXGNg2Ez1AMN9v9/sMcpRsG+RNH6Pnn74BmJ7d0HMILHiO6dJX2aWD55jVt+QPhMwk0jz1xc8yDHjORdMMBDeqibVHpvKHCjWE8k5QOoVnzVKe41gYKnHKZ3h9/l2pP94OFGlIiJfjiQUJzG4muaCEwLYYZDyJMA7tQwUqXKJ69ReF0N5WuLNKWCOPBHpz+114iufUposMdid9+G4aIr9lEet8urdDASvdjpfs1uTUCM5VC+Pwe5RImGKADzS0In6m1YE6loioOmuFJdNlqzIjeIYowDHInj5A5sOeBPLN0JL5kiNST82l8dhGR9mbMREh55rv+vF2sUrmZIfPGZXp/fJriuz2eWK+Dbyurp5u+F79PeP5irYRMIgkvXoq/oYnqcJUboWrSVn8vganT0ZFc8zdOxQhHsHUT9gkHaNPEjMbdnZTD7J/AGuhT3GQNT2mEI4r+aZrDH+UKgV3M0/vCd7EyAwjDYwO8hNiqGbT8ynriG2dhBH2KnScl0nKGiGdNQvMaCc1rJLVzPt1/f5Tefz6FnS2DF28tBOn9u0l96MPEV64f3ks7is0YnD2fSk8XQpjDrmOlu5Pwgnath80IBDHCYQXoSRdDS4kRCGLGE+hyHe1MWutgQboaeOH5i7VexcIwyJ88SvbtAx6FWJQ1PLuIuf/9wyS3zkX4DDd2lvd9AHAkOJJAa5LWf7+Vtt/bhq8p4i22FgIr3U//S8/jVKtaT54RjiiNDa37lFj9vZohhFJ69SXGVrV0TJNCIxjEjCX0SqOOQ7XvlnYdNbpkpRJB12krslX7lufOFAkNTy9k5u9vJ9gSfzDOtCMRPkHTx5bQ9rtb8aW8yf4KBPmzx6n26PHBBYLo0lXKkWiEeXY+i5PPavGk1aiL1JjS3cYY0GF9Fpl0sNID6LUIBYi0L9cj5QiBXciRO/E2nljxjiSytJnWf7cFf1Pk4RoA3MaTxo88RvMvrUaY3vga1a5OiufPaMrlOgTbZrucFjns2jjFInZBv4PeCIVBmJMR0IqMfn/B8jt+2rIU4w2Ncl0sTmj2fE2ik0Hp8gXK1y7rhxsSjFiA6V9cT7A1MXLdLEIw5ZPLia1r8/Q7nWqF3JGDerRPKTGj+usj7cF11wRUJOqN6jpxYmjUBCaN7FwgsAt5nFJBL5YLBF0FerQ8VuHUO9jZjLYXklKS2DSbxOOzPSmh6oDN3xhh6s+vwIz4Pb0wCmdPYPX3at2DEQi4hyB64ZuV7tc/YLm9p3KSARowgiE9r+i23MuKhhKSVNm2ev1qLKptUzh3yhMLzwj5aHxuMWYkMOL7Jh2H+Po2Iu36ssHCEFQ6b1Dp7tR+yxjBoN4po5Q4hZw2QI1AUNXwxygvHMM2DOGJ2yutqpZOncT1/Jqkdimlp1eqdCTBthTRFdNHp3FWgpkIkdg024sAGk616kqf6X3CjCX0QgMpFUlJs7lH7etkDDmEAA83Lh2pd+LnarCJQEjrGpxCHjuXwYN4EKE5DZ6rEd6WRhBe0IQR9hB2ODbVvh5t4PmnNGtTAqQXuTAhxpTQNaYhh7c+Pam5uZLAlGkYoZBWFm9l09pkdtcZElk0BeEfPS8kpSQ4pwEzGdJ+aKRtU+m6qSkILwk0t2D4/ZplUP1ijfD45p1YHtpj46feygqMUFhrUQWuh87n0HXRAvA1hBHmKBZbJfgSIYygh0E/jqOSQs0HwAiFQJe/LB19VE9mDz2qD4uHyoJnXYmaVDWVnumuAm+HSF5CpskHaIk3KVftp17iVMp6NVYkRiisusA9XLadKz8c/VPjNeAUq8iq7QFEBmYypf2wOdWqPitOGJ76GKVHid4J4qGlp1KZvmcUVHtvIcsa8gZSYsaT+JIp/XqyhOK7PTjV0ds0IQSlK/1YGf2GWGGaBJpnaAdO1Z4uZLU6om8b4cb/cgwbI8aUnOTlFSmEofcqEwKr95ZLYhr+GsxYXL/Xzt210uV+7FxlFDkLktLlfpx8Vf9vmCb+qdM0VUeheqsLx6rq3bKXmFjKMe30GVsPbXt4pfp87ijk4b2ElU0r76O5WSIY8vBgCcpXBiievTVq2bxdqJJ986qnOrcwfRgBfW0MKzMAOvNnhEAEgh7KmpPWQ4OsVrSPVEUgoFdmEiDLJTeO09gF0yQ0e55+14gAK1em/5V3cSojH3YIU1A40UXueKf+FDvHwd/UjK+hSfshcEolvbq+ADMc0VtLoQ7AsO0xY9yNqWCbnctq9cRJCUY4qgQTNX6xU6m4VFA9Dx1dvsb93boC6zCw+wL54x0P3D51P+9863vHsQb0pcckkvDCdtVZogFSaVnqMEkzITSTDZqVC9XErJJNMckA7RKOVNgxbLCL4Q8oaiLDe2g7n6N89ZJeC77jEJ63iOCMWfqveCGwegt0fvMQVrrkrctkGO/c//K7pHdf9FT6Eqaf+JqNeid/Ll22fPWSFpdDGKZqY9N+IPOeQskJBGhwSkX9mzeE0n0YFvyqBb/w7mltOqUvkXKHtHsoxRmCzP4rdH7zEE7JeuhqgTAF2beu0/n1AzjFqqeY1d80hfDCdm2hnkpXB+Wb14Z/aKRSRdJyJHfs6SRNCsEpl3EKeb3E3DCVfocmcPLHD2Pn9QbWC5+P2Iq1GIGQN1Dbku6/P0rnXx/AKVQeLPwQ6uHIHrzO1f++i/K1tCePf/sN09KmBSQhBIVT72AN9GmtjRmNY8bimtxpW9FwJ2ULlhDISkll25ruyJdIaalcCiEoX79K6dJ5LTqldBxiK9cNr5A/VBJUsen6u7e5+t92UTzv8pENvQRKmAInX6Xnn45x+Y9epnSh11v4ItVw+YanfgZDs1LjlIpqwq7mm9FMpjSZi2q2uu6DMlo2pl3f0rJwCnnNvZP4Ghoxo7HhieyupnP+9DGiy9fohR3JRpo+8kmKZ096U/gUIKsOfT8+Tf5kJ1N+bimpJ+cTaE1i+Af15OUd7lgxB+1Midw7HfR8/wSZ/VeQJctzLC6lQ2zVBuJrN+tViwyDyq0uihfOaNf0A80tCMPUqojIasVVhGVyAhqgcquTiG1pHG2rEQi+VCNWf8+wXl1Kh/w7h3A+/hktXTspHRLrHie6ch2ZA3uGb/G/O2wQgvLlfm782V56vneC6IoW4mvb8DdHMSIBhCFwyhZ2tkzhVDe5IzconL2Fna8ocHkNV6TEF3tPKlfnuFkIQfHcKU0hHYkRCCmZXK0XrqDa36unajWRAW0N9COrVURweNAJn59AS6sa+DjsAhsUL5+nfP0KkQWPDR9KSIkZSzDlo58if/Koh7kt708UkVC+OkDpygB9L5zBCJiIkB9hgFOxkSULaTmKammIBy77SemQ2LiV2PK1+oN+qlVyRw/iVKvDHwpJFW74G6Zo0wKs9IBeV9FETQoB7FxGibtoDqoJTJuhp/PsTnbKvrVXfwiRYxNbvYHGZz4G4iGWxhC36aVOxcZOl7D6izj5qioNPgSQ1S9VMmdTPvGLiJAmZ9owKN+4Su7YYU28qSlXwoNMW/VW51jDaYwBLVSJzerv1X3L4kuk8DdO0atGSIf+V3+sxNE1j6mFP0Dzz39BX3rWQ0gyImcNUuJraKLli79NeP5i/RKZbdP3yvNKG1Cn/uwPKM1nrXVz97GvZ5ID2vU25ZvXNKsLKo4Ozpyj50GFQfn6Ffpe+aE6jtUFTGMTM37td4g8tnxMeQlDXZsRCjHtl/8NiU07tB84YRgUz59hYPdL+muQasTfPF175o3V14uVSY85V7wmCP7Vnm4PXSOSYOtsbRFGgIHdL1K89K4+mchxCM6YScsXf1uNWqgVUBsGjR/+BI1PfdSTt3eqVXpf/IGnabvBtjkYIT06gJSSSucNbendiQ1ooWamWH09+mrxqQYCrbO0f3+1u5O+F3+g1TX+XrSiZmtP//xvukPtHzD8kA7Ssd0v56F+T3LTdqZ95l+ruFbbO5sUzhwns2+X9ggPIxJVhC1dTn+1QrnzRm088zXxJrUsStcua3c6CNNHeN4ihC5dUgjSe1+lcPak5xb71NanSD5IPC3VUPnAtFZiy1YTX7WB8PxFigTl1eNLia9hClM/9Tn9QZp35Ci9L3yP6kCvvneeMRN/4xQP4UYPVt+tmmhNq5mZtpWb17DzOXyx4YcHSem4c6ZnqIRvuIV0Y7xb3/82wVlzMWNxbdFHIxgiufVpBl5/VVEjNQHob2qm6WOfJvn4kyqJFQKnUqZw5gS9z3+H7NGD+h3djkN0yUrCCxZ7JP4ouV1VV9dMigOB2/PW9WQj1Bg4p1SqCUDXRpOsKydQ6bihLwoYCBBZvFR/SqphkHnzNW5991tu6KH7PlUaFtqzvqXE3zyd1n/7BzR/+gsEZ87BiCjqqy/ZQHLzdmZ++Y9IbXva0/r4p053S2iaH3FDja6/+0v9mrqUBGfMIjC9TXvqgV0sqAGoNWK10/VtW5SunNfUOXa1K9rmEGiZqe/pLIue5/+BgT0ve0iq5HulN50t9vlp/tTnSWzc9l47kpS3v6Rt42+ayvTPf0kNftcNP7w4P8Og0t1B5998ldL1K/oly2CQSPtyjIDmTBp35o3V11sznfC1NLOMSscNqj1d+vpsgQDR9uXaxf/BAe2d3/wq2cP79TbaPaBxisMT7qXjEJq3kOSWD933eqTjEGhpI/Xkc3raJFJS7enWaysTAjs9QMc3/pTcO4c8zTMMzZxLcHqb/kGUVVVjlK1KzaCodgDtzgdUc6ZtzT2QBFtnqQMG3ZxNKIJOxzf+jPKVi8MmiU61QnrfbreLfLhfbZDa+rTm6DRIbt6hRfsUhkHh9DFKVy7c/3qFQNoWt77/bQZe/4kn6QEzniC6fA3C79PcLrWOlZvXGFOF89r10MrKVy9h9fdqd2wIn4/o0pVKOd7DQUPpwlk6vvGnVHu7hhYtdBWAMnt3kd77qobqqUpUE5u3692o66UTm7bplR57urn1//4PVnZgaK8rhDs++Yf0PP8d/YMk9yGPLF6Gf4q+4qm0bYoXzipCfw0J75iBUPSPaslLy2oZ4fMTnDFTP0EMR5XHuHnNU0mrfOMq5ZvXCc2cgy/ZgPD5VRe4oSZADex6kY6//XPF7hsuDJKShp0fpWHHsx5wZGCEo2QO7BkeGEJQvn6Zal8PodnzMBNJhOm7fb12Jk3fiz+g81t/hZPLevLOgRltJNY9ocU1H4ydqz1dZN9+01U8rR1A10zZ7n1loIvnCM9/jMBUfY8RXthOpesmxfNnPC1wZv9uShfPEd+whfCcBQi/HyubJvfOIfLHDyt+rwaYzWQDyW1Pq6lbmomedBzC8xcTW7We/t0vDktZlbZN/09+ROHsCRIbthCcMQtME2ugj+zh/RROH/cGMCkxojHiazZhRqOevHPhzIkHYyROOkAL1TlcPHsCf+MOTZ6waqKNr9mI1d87/Ay+u/5epesGPc//A8IwEYaBtG2kdFRyKvTmlsRWrSeyoN0z98MIhUjteI7Mgde1X9/lKxfpvnIBYfrUz1uWS0c1vAHMNImtWEtgequ+uLoQlLs7KV25UEuhc+3G0INWvPQule4O7Vhaogg1sbWb9WvGd8SQg8mWdJz3RLs1a7dmKEJq+zPabVB3e+nostWEFy3R5jVjuNc7WBY0jAcSvQnPX0xk8TJPD4FTrVI4fcztTBF1QGtXPIoF8scOKfV49GefhGbNI75mk9vSP/rNmlKqGdqxZWv0ATlEhSG19SltAfIRuGiCrbNIrHsCwx9AX49EULp83vXOoiahU7tyum6ja/HiOW9rJwSRxUuJtC9/OJK+7p8z/aS2P6OUPx+YeASJDVsItc0ZfWafO+Egvv4JzFhMUyBdSe9a2Sz5E0e0ZdbqgP5A8mGRP3GEan+fB+EVCaaP+OqNRBYuGd0LdByCbbNIbNz6cC8D6eBvbiH5xJOj6/mkxEymSG7ejn/KNE8TvNS0sKOqH7FGvXPNA3rwlC73zls4FS+nUYpUFF//hDpeHsXrS2zchl9Tgmu413li8w58TVNHR9fCVVpNbtpOYMYsT+GYQFC+dpnC2ZNjqrkx/gHtgqZ04RzFd097SkIkEjMSIbFxK4HpM0Z+I9zOltTWnSOiQiodh9Cc+cTXbBrZ2YeDy+gPEF/3OKFZ87yBWQisTJrs4f01d4gyPgHthh65Y4eodN7wpPkm3U7uaPvKEU+4pHSIr9lMaO6iEWvTMvxBGp58DvNhGgrulQTOaCM0Z4HHyEgJX+aOHqDa213zYB43gFZdLRmyh/Zh57KeQR1oadXnQGv6fzMSI7XtabdKMHIPSWTxMqLtKx6sYnKf9Qu2zXH1SaSn+yycPUHx/Flqsug8bgHtbkql8waZt/YqMrmXsZSmT0v3Qz88kEQeW0ZkycqRBZ6UmNGYqmmP4IMiDMMVXPTmnUuXzpM7elB/Fksd0N6teOEsuRNvexs45FYkRmzR/H5SO57DF0uMeGwupSS+drMKD0bomr3OPRHCoHqrk+xbe7Vos3VAP4w5DvkTR1TGrefYsfM5bQ09nb8fnDXP1ZNztC7AKeQp37ymffLoa5xCcsvOkRt54ThYA336PYLpfjJv7sFK948rMI9PQAuBrFTIHtrrVj6G907FS+9iF0ZIc00I1SeoWV4TwqBw4Qz9r/zQwxg1QWLTyJQDB6105QJ2Nn3f/GOwopF+41VXkEaMO3iMz8GbQuCUSmQOvE7xgkpYPjhEUqg48PIFCmeOj0xoIB38U6d7OgCRtkX6jZ/S/9MXqNy4ptcl4ziE2uaQWP/EyEQ0g/X8IwdwSqUhO4KEMLCyGdL7dqkewXEIZqg1PrRXT12tUum8iZASIxbH8Advq9c6xQKFcyfJHdqPUxgZmqOUkoYnP0zjzo9quguD8rVLdH3ra1S7OvA3NhFdtkbv9kwfRiRC5s09qltmBK6/2teDnU1jxhKYodDth0taFuWOa2QPvjGuwQy1SB/16qmLBTKH9lE4fwZ/41REIICsVhSNtL/Xncg0AhskJb54QsW2fr/muAtI73+NSncHEkjv3UXDMx/XClcGSU/RZatI79vlTd73PvdQvHCOcscNAlOnY7jqU3Yuo+YWlkvjGszjH9CDWZ+USuzkNg9aqpBDiBHbICkdoktWEVm8VK9iIATWQC/pfbuQjqPavq5cIHf0II1P/SxS2sOCzwxHSW17huzh/SNHCHKT1NLl83esjfQ2/rgeQz8iYA8S3Edhc4xAiNSTz2FGYtrJYPbwfkoX39PUc6oVBnb9i/bsFykdYqs3EJ7/2MiKRr5vrcQjYSXWAV1DpgbzLCS2ar12qc7OZxnY/RJOtfw+kOdPHyd/6h09qQZXBTS19amhG3nrVgf0Azk0wyD5xE58qSb9Ut3Zk+RPH3s/cAeBvucVHF2lTgnxDVsITG8dsRJeHdCT2z2/J0+gGcU4VoWB115Sk3LvCi2EMMi9/aarsWFo/f3gjJmuYGR9O+qAfmhAQ2LTNoKts/TmABoGpcsXyB7eP/QhhhBUe2+Rfv0n2nGxMAyS257G19BU83zkOqBrGswSM9VAysMxtJSSzL5d9+/skNIt53XqdZU7DuG5i4itXDeyZKg6oCcbnh1iK9bpVxlchaP0/t3396SGQfnGFbKH92kXY4xgSPUuhqN1L10H9AN653CEhh3PYYT1qJdCCHXadvXSsEfc0qoysPsl7bkkUjpEl69VdfC6l64D+kG8c3hBO9Hla/QPUrIZBva8jKMhjC4Mg+K7p8gff1u/hBdPktz69KOTO6gDeuKYMH0kt+zETCT1SnWGQeHUOxTOndSUA1Zi4QN7XsGplLXj8/i6zQRbZ9fOIKM6oMeBOQ7BttlKtFz3I6US/bv+xZ3mxftEzu/1JRBkjx6geP60HgtPOgSaZ4y+3ME4Nl99CYYOH5Kbd6hucW3hRZvU9meJr33cM9jMeFI/0TMEqS076X/5eW8afnVAT95k0NfQRPKJD90mPulWIZKP73gggEnb0T8FdDtmYms20vfyDz01DNdDjkmJZ0l89UZCcxZ4jlOlbSMty/OX1yNtwx8gtf3ZkZc7qAN64nlnMxIl9eRzbst/7VZgoktWEh3prvM6oCcanh0i7ctrHyjS1QXZ/ozq0qlbHdD3fJVvfXpcvMoVV3ojodnzRpYrXQf0BPHOg/IE6x4fFW250fDS/qapIyt3UAf0xDEhVDnMP6V5/CRaQpB84kMEmlvqXOk6oO/ydlOnqRFr46kM5iiudHzd5jpXug7oO/Esia97nOCsuePuSFn4/KS2PePtcGYCW/1gxZUnaNjxHIYvoDfFdnCo0Kih1B1epPFwSccmsngp0RVrSe99dWTkDuqAHs94doguXaU/hUqoIZeZQ3vVTMDRkJmVktDcBWpClYbXNUIRUtueJntob03PP6kD+lHEXIGgemWHo1reWRgGmUN7uf6V/6rAMwoxt7RtEhueYPYf/I/bYjDDPZSxlesIz1tE/vTxSV31mNQxtJInWERszUZ975xz5QnK5VFLIIVhkD91jPypY5qNtIp/ktr2zKSXO5jUgBaGQXKrfvPp+3Q1RtMLDsodvOY+OJqW2LSNYEvbpOZKT15AO648wcYt+h+xKqRffwU7lxn18p4QBrkjByhdvaj38DgOgWkziG/YWvfQk9USG7eqAfA6Hs0wKF+9RPbtNzU7Uh7eS1d7b5Heu0t/Drdpktr6FL6GxklbwpucgB6U2Nr+jBoAr+nR02+8SvVW16M7fJGS9N6fUum6qddI6ziEFywmtnrjpGXhGZMTzw7RFWsJz1uknQxWb3WR3rfr0Xq+QbmDt/ZqE/mNYEgRrMJRJuPx4SQEtMR067ZGKKyvJHrkTcrXLuv1/o3k1VpVBl7/CZZm3C4dh+iyVYQXtiOdOqAnPpwdh/CiJUqFSFueIM3ArhdxrEc/3kwYJsWzJ8kfO6wvd5BIkdrxLMLnqwN6opswfSpxSqT0S3Xu1K2xOrCwSwX6d7+EUy6iczIppSSx7glCbZNP7mByAdpxCLbOIu5hGI9TKTOw52XsYn7sHkJhkH/nEMWL57QPWvxTp5HYvGPSdYUbgD1p7nZQnmDaDC3+sDAMSpfOkTty8NGU6u4X9gz0uYqlmttlGCS37NQePzeRAJ2bJKUNNdBy61P6SqK2zcCeV7AGemvC06Xf3KMGeOqOhpszX39A6AQCdM/kwLNDfPUGQnPm6yWDhkGl6yaZA6/XRvXLMNSs8wN79D/iC5Dc9jRmND5pvLQBdEwG72xGYqS26XdJCyBz8A19j/gobsO2Sb/xKvZAv75iafsKou0rJo2XNoDuyeCdo+0riC5brX+QMtDPwJ5X9McZP4pQ2jAoXjhL9ugB7RKeGY2T2vFsTeuMjDSg+yb8TfoDJLc/gxmL65fq3nmL4vkzNcctdsolBna/pF11kdIhvmYTodnzJ4PcgWUAJ4DKhL1FxyE4cy7x1Ru1N9Qpl5TMrWbd99EWPAzyJ466D5upg2iVDD/+5GQg/p8zgGNAacLeohAkt3wI/9Rp+jrP754id/zw2Jbq7nM/djbNwO6XkFZV+zOJx58k0Dx9oieHpwzgGtA5UZNBf/P095REdT5iWeqVnh6o3UMJIci89Qala5f0S3gz5xBfv2UiA9oGTg4C+sSExLOjkkFtxXvDoHzzKtm39tb2CZvL/svsf00boMLnI7FxqyJkTUzLAXsMoAwcnJDRhmEQbJvtiaSjxq111PyRsXQc0vt2YfX1aJbw1HG4qclhGYd2cTCGBngDyExIUOsS+IXA6r1F+o1Xx0U1YHDAZ+bQPu1YXxjGRE4MDwI3Bu/upJscTrAQ2qHccV1vAqwwyL79JqXL58fNpjvVMunXXsbOZ4f10kIIrP4+rGy61go3I2EV4GVADu7cgPuNieWdERTOHKfSeeP+yZMQ2LmM6rKulMfP/QmD/Jnj5E8cGfYhlLZN9vB+nEKeCYjoc8ABeD999AWga0LdpmFQvn6Fnue/gyyXhga1ECCh/6cvkDv2dm2W6u7zIDr5HLe+/3+p3Oq6R11aIEyT3LHD9P/0hYkabrwI3AAwA6Ho4Dd7gdXAsgkWd1C8/C5OuUR49nzMaOx2LCkMAyeXpe+lH9D17a8p7zXe+MNCUOm6SbXzBsHZ8/ElGxCmefv+ZLVC9vB+Or72x1Q6rmnNFh9n1gv8F+A6g++eaKp58B9/FvgHIDLRQI1pElnYTnz9FoKtsxCmSaWrg9yRA+SOv42slMc3GV5KAjNmkty0ndDcBZiRGNX+HgqnjpE5tBc7MzARwQzwj8DnUNW6DwA6BnwH+MhEvHPpOAghEIEACIGsVJCO7cafEyCudBwkirsiTBOnWkHalgqjJmbnSgb4NPASQH6gW8XQ+YHbhLsc8FdAfiLevTDUxspqVXlkcOPOCbLZg2GGbeGUS2parWFO5DasF4HX3rcEQ/zQK8DzTHib4L12E7+XsBv4Ki4PadAp3wb0HV66CPzJYNZYt7rVqH0T2Hv3N99X56mW8rhVj5tACNhBfWxF3WrPDgH/EXV+cqcz5gOFyzvKeCeBVcCC+vrVrYYsDfwH3IOUO8E8ZAx9xw/0Af8ZeLe+hnWrEbOBrwA/utcPDNnycIeX7gD6gaeB+gzeuo21PQ/8J6AwlHe+J6DviKUHQw8H2Ep9Jkvdxs7eAH7Lze+GBPM9AX0XqCVwGHV6uLGeJNZtDOwd4Ddd53obn54AfReoLTcIbwDW1EFdt0dop4AvDSaB9/POwwL6rni6jKr7RV1Qm/W1rtsj8MxfcsONYcGsBei74umy+8slsB7w19e8bqMYM/+mrmfWBvQQoK4A+1BlvbUoQlPd6jZSZrvVjN+6M2bWAbM2oAdBfQewbeAt4AjQDrTW96FuI2Bp4H+iSnM3vYLZE6Dv4a0vAT9xQ48lQKC+J3V7QDuEOgH8Om6d2SuY4SEoZ3dwqEEduvwM8GVgExOeyla3EbRuFNHoL4ArDwrkhwb0PYDdAnwe+CKwqL5XdbuPZVB85q+iqmfOw4J5RAA9BKgB5gO/AHwGWEy9xFe396wXeBX4BoqcXxoJII8ooO8BaoCZwLPAJ4ENQGN9PyelVVBSAy8C3wPexu0BHEkwjyighwF2FNVNvhPYgqKlNqA413WbeGaj2vkuohSNXkbVkz/QNDJSQB41QGuAO4biWK8GnnDDk1VAqo6DcW2W64VPoerHe9z/v8EQU2pGGsiD9v8BAJEjPjg5jXAAAAAASUVORK5CYII=">
 <style>
 [hidden] { display: none !important; }
 :root {
@@ -20,8 +24,21 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, "Helvetica Neue", sans-serif; }
-header { display: flex; align-items: center; gap: 18px; padding: 12px 18px; border-bottom: 1px solid var(--rand); position: sticky; top: 0; background: var(--bg); z-index: 5; }
-header h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: .02em; }
+header { padding: 10px 12px; border-bottom: 1px solid var(--rand); position: sticky; top: 0; background: var(--bg); z-index: 5; }
+/* Eine Zeile mit festen Plaetzen: Nichts verrutscht, wenn sich ein Statustext aendert */
+.kopfzeile { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; row-gap: 8px; }
+.kopfzeile > * { flex: none; } .kopfzeile > .fuell { flex: 1; }
+.kopfzeile .pille { overflow: hidden; padding: 4px 9px; }
+.kopfzeile .pille > span:last-child, #spielpille { overflow: hidden; text-overflow: ellipsis; }
+#vpille { width: 11vw; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; justify-content: center; border: 2px solid var(--akzent); }
+#vpille:hover { background: var(--feld); }
+#vpille { width: 11vw; } #epille { width: 11vw; } #spielpille { display: none; width: 15vw; }
+@media (min-width: 1560px) { #spielpille { display: block; } }
+@media (max-width: 800px) { header { position: static; } #vpille, #epille { width: auto; max-width: 100%; } }
+#thema { width: 34px; padding: 5px 0; text-align: center; } #sendeschalter { min-width: 118px; text-align: center; }
+header h1 { white-space: nowrap; }
+.logo { width: 30px; height: 30px; margin-right: -6px; }
+header h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: .02em; }
 header h1 span { color: var(--akzent); }
 .fuell { flex: 1; }
 .pille { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 99px; background: var(--feld2); border: 1px solid var(--rand); font-size: 13px; white-space: nowrap; }
@@ -29,8 +46,18 @@ header h1 span { color: var(--akzent); }
 .punkt.gruen { background: var(--gruen); } .punkt.rot { background: var(--rot); } .punkt.gelb { background: var(--gelb); }
 .punkt.blink { animation: blink 1s infinite; }
 @keyframes blink { 50% { opacity: .25; } }
-main { display: grid; grid-template-columns: 300px minmax(0, 1fr) 330px; gap: 14px; padding: 14px 18px; align-items: start; }
-@media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+main { padding: 14px 18px; }
+/* Ein Knopf, zwei Haelften: Beide Ansichten stehen da, die gewaehlte ist hervorgehoben */
+#ansichtknopf { display: inline-flex; gap: 2px; padding: 1px; border-radius: 99px; border: 2px solid var(--akzent); }
+#ansichtknopf span { padding: 3px 11px; border-radius: 99px; color: var(--leise); }
+#ansichtknopf span.an { background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+/* Betrieb: der Kanal gross, daneben alles, was man am Funkabend anfasst */
+#betrieb { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
+#betrieb .seitenspalte { position: sticky; top: var(--kopf, 60px); max-height: calc(100vh - var(--kopf, 60px) - 10px); overflow-y: auto; }
+@media (max-width: 900px) { #betrieb { grid-template-columns: 1fr; } #betrieb .seitenspalte { position: static; max-height: none; } }
+/* Einstellungen: Karten in so vielen Spalten, wie Platz ist */
+#einstellungen { columns: 340px 3; column-gap: 14px; }
+#einstellungen section { break-inside: avoid; }
 section { background: var(--feld); border: 1px solid var(--rand); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
 section.klappbar > h2 { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 6px; }
 section.klappbar > h2::before { content: '▾'; font-size: 12px; width: 10px; }
@@ -56,7 +83,19 @@ button:disabled { opacity: .45; cursor: default; }
 .hinweis { font-size: 12px; color: var(--leise); margin-top: 8px; }
 .schalter { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 6px 0; color: var(--text); font-size: 14px; }
 .schalter input { width: 16px; height: 16px; accent-color: var(--akzent); }
-#sendeschalter { padding: 5px 14px; border-radius: 99px; font-weight: 600; }
+/* Kopfzeile: Mithoeren und Empfang hoeren als Schiebeschalter */
+header .schalter { gap: 7px; font-size: 13px; white-space: nowrap; }
+header .schalter input { appearance: none; -webkit-appearance: none; width: 34px; height: 20px; margin: 0; flex: none; cursor: pointer;
+  border-radius: 99px; background: var(--feld2); border: 1px solid var(--rand); position: relative; transition: background .15s, border-color .15s; }
+header .schalter input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--leise); transition: transform .15s, background .15s; }
+header .schalter input:checked { background: var(--akzent); border-color: var(--akzent); }
+header .schalter input:checked::after { transform: translateX(14px); background: var(--auf-akzent); }
+header .schalter input:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+header .schalter:hover input { border-color: var(--akzent); }
+header:has(#mithoeren:not(:checked)) #rx_schalter { opacity: .45; }       /* ohne Ton im Browser wirkungslos */
+@media (prefers-reduced-motion: reduce) { header .schalter input, header .schalter input::after { transition: none; } }
+#sendeschalter { padding: 5px 14px; border-radius: 99px; font-weight: 600; border: 2px solid var(--rot); }
 #sendeschalter.an { background: var(--rot); border-color: var(--rot); color: #fff; }
 #jetzt { background: var(--feld2); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; min-height: 44px; }
 #verlauf { display: flex; flex-direction: column; gap: 8px; }
@@ -79,26 +118,79 @@ header select#sprache { width: auto; padding: 3px 6px; font-size: 12px; }
 </head>
 <body>
 <header>
-  <h1>Funk-<span>Spielleiter</span></h1>
-  <span class="pille"><span class="punkt" id="vpunkt"></span><span id="vtext">getrennt</span></span>
-  <span class="pille"><span class="punkt" id="epunkt"></span><span id="etext">Erkennung</span></span>
-  <span class="pille" id="spielpille">kein Spiel</span>
-  <span class="fuell"></span>
-  <label class="schalter" style="margin:0"><input type="checkbox" id="mithoeren" checked> Mithören</label>
-  <label class="schalter" style="margin:0" title="Aus: empfangene Funksprüche werden nicht abgespielt, nur die Ansagen des Spiels. Im Verlauf lassen sie sich weiter einzeln anhören."><input type="checkbox" id="rx_hoeren" checked> Empfang hören</label>
-  <select id="sprache" data-cfg title="Sprache des Spiels, der Ansagen, der Erkennung und dieser Seite" aria-label="Sprache / Language"><option value="de">Deutsch</option><option value="en">English</option></select>
-  <button id="thema" class="klein" title="Zwischen hellem und dunklem Farbschema wechseln"></button>
-  <button id="sendeschalter" title="Hauptschalter: Solange er aus ist, geht nichts auf den Funk.">Sender aus</button>
+  <div class="kopfzeile">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="logo" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b1016"/><g fill="none" stroke="#39c5e0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 54 32 31 42 54M26.5 44h11"/><path d="M24.2 29.8A11 11 0 0 1 24.2 14.2M39.8 29.8A11 11 0 0 0 39.8 14.2"/><path d="M18.6 35.4A19 19 0 0 1 18.6 8.6M45.4 35.4A19 19 0 0 0 45.4 8.6" opacity=".55"/></g><circle cx="32" cy="22" r="4.5" fill="#3ddc84"/></svg>
+    <h1>Funk-<span>Spielleiter</span></h1>
+    <button id="ansichtknopf" aria-controls="betrieb einstellungen" title="Zwischen der Ansicht für den Funkbetrieb und den Einstellungen wechseln"><span data-ansicht="betrieb">Betrieb</span><span data-ansicht="einstellungen">Einstellungen</span></button>
+    <button class="pille" id="vpille"><span class="punkt" id="vpunkt"></span><span id="vtext">getrennt</span></button>
+    <span class="pille" id="epille"><span class="punkt" id="epunkt"></span><span id="etext">Erkennung</span></span>
+    <span class="pille" id="spielpille">kein Spiel</span>
+    <span class="fuell"></span>
+    <label class="schalter" style="margin:0" title="Spielt in diesem Browserfenster ab, was über den Kanal geht: die Ansagen des Spielleiters und die empfangenen Funksprüche. Aus: Das Dashboard bleibt stumm; auf den Funk hat das keinen Einfluss."><input type="checkbox" role="switch" id="mithoeren" checked> Ton im Browser</label>
+    <label class="schalter" style="margin:0" id="rx_schalter" title="Empfangene Funksprüche in diesem Browserfenster abspielen. Aus: Du hörst nur die Ansagen des Spielleiters; im Verlauf lassen sich die Funksprüche weiter einzeln anhören. Wirkt nur, wenn „Ton im Browser“ an ist."><input type="checkbox" role="switch" id="rx_hoeren" checked> Live-Empfang</label>
+    <select id="sprache" data-cfg title="Sprache des Spiels, der Ansagen, der Erkennung und dieser Seite" aria-label="Sprache / Language"><option value="de">🇩🇪 Deutsch</option><option value="en">🇬🇧 English</option></select>
+    <button id="thema" class="klein" title="Zwischen hellem und dunklem Farbschema wechseln"></button>
+    <button id="sendeschalter" title="Hauptschalter: Solange er aus ist, geht nichts auf den Funk.">Sender aus</button>
+  </div>
 </header>
 <main>
-  <div>
+  <div id="betrieb" class="ansicht">
+    <div class="hauptspalte">
+    <section>
+      <h2>Kanal</h2>
+      <div id="jetzt"></div>
+      <div id="netzdiagnose" class="hinweis"></div>
+      <h2>Verlauf</h2>
+      <div id="verlauf"></div>
+    </section>
+    </div>
+    <div class="seitenspalte">
+    <section>
+      <h2>Spiel</h2>
+      <select id="spiel"></select>
+      <div class="knoepfe"><button class="haupt" id="spielstart">Neu starten</button><button id="spielpause">Spielpause</button><button class="gefahr" id="spielende">Beenden</button></div>
+      <div class="hinweis" id="pausenhinweis" hidden>Spielpause: Funksprüche werden mitgeschrieben, aber nicht gespielt. Deine eigenen Befehle gehen weiter.</div>
+    </section>
+    <section>
+      <h2>Vorschläge für den nächsten Zug</h2>
+      <div id="vorschlaege" class="knoepfe" style="margin-top:0"></div>
+      <div id="loesung_etappe" class="hinweis"></div>
+      <div class="knoepfe"><button id="vorschlaege_los">Jetzt ansagen</button></div>
+      <label class="schalter"><input type="checkbox" id="loesung_zeigen" data-cfg> Richtigen Zug markieren (★, nur hier sichtbar)</label>
+      <div class="hinweis">Ein Klick auf einen Vorschlag spielt ihn sofort.</div>
+    </section>
+    <section>
+      <h2>Spielleiter</h2>
+      <label for="direkt">Befehl direkt ans Spiel</label>
+      <div class="zeile"><input type="text" id="direkt" placeholder="z. B. nimm Lampe"><button id="direkt_los" style="flex:0">Spielen</button></div>
+      <label for="ansage">Eigene Ansage (wird gesprochen)</label>
+      <textarea id="ansage" rows="2" placeholder="z. B. Willkommen zur Montagsrunde …"></textarea>
+      <div class="knoepfe"><button id="ansage_los">Ansagen</button></div>
+    </section>
+    <section>
+      <h2>Sendeliste</h2>
+      <div id="sendeliste"></div>
+      <div class="knoepfe"><button id="anhalten">Anhalten</button><button class="gefahr" id="alles_stopp">Alles stoppen</button></div>
+    </section>
+    </div>
+  </div>
+
+  <div id="einstellungen" class="ansicht" hidden>
     <section>
       <h2>Funknetz</h2>
-      <select id="netz" data-cfg title="Über welches Netz das Spiel läuft. Beim Umschalten wird getrennt und der Sender ausgeschaltet."><option value="dmr">BrandMeister (DMR)</option><option value="svx">SvxReflector (SvxLink/EchoLink)</option><option value="echolink">EchoLink (direkt)</option><option value="funk">Funkgerät (tmv71-remote)</option></select>
+      <select id="netz" data-cfg title="Über welches Netz das Spiel läuft. Beim Umschalten wird getrennt und der Sender ausgeschaltet."><option value="dmr">BrandMeister (DMR)</option><option value="svx">SvxReflector (SvxLink/EchoLink)</option><option value="fmfunk">FM-Funknetz (SvxReflector)</option><option value="echolink">EchoLink (direkt)</option><option value="funk">Funkgerät (tmv71-remote)</option></select>
       <div class="zeile">
         <div class="nur_dmr"><label for="dmr_id">DMR-ID</label><input type="number" id="dmr_id" data-cfg></div>
         <div><label for="rufzeichen">Rufzeichen</label><input type="text" id="rufzeichen" data-cfg></div>
         <div class="nur_svx"><label for="svx_rufzeichen" title="Name, unter dem der Betreiber des Reflectors dich eingetragen hat – oft das Rufzeichen mit Zusatz. Leer: das Rufzeichen.">Anmeldename</label><input type="text" id="svx_rufzeichen" data-cfg placeholder="wie Rufzeichen"></div>
+      </div>
+      <div class="nur_fmfunk">
+        <div class="zeile"><div><label for="fmfunk_rufzeichen" title="Name, unter dem der Betreiber des Reflectors dich eingetragen hat – oft das Rufzeichen mit Zusatz. Leer: das Rufzeichen.">Anmeldename</label><input type="text" id="fmfunk_rufzeichen" data-cfg placeholder="wie Rufzeichen"></div></div>
+        <label for="fmfunk_server">Reflector</label><input type="text" id="fmfunk_server" data-cfg placeholder="Rechnername des SvxReflectors">
+        <div class="zeile">
+          <div><label for="fmfunk_tg">Sprechgruppe</label><input type="number" id="fmfunk_tg" data-cfg min="1"></div>
+          <div><label for="fmfunk_port">Port</label><input type="number" id="fmfunk_port" data-cfg min="1" max="65535"></div>
+        </div>
       </div>
       <div class="nur_svx">
         <label for="svx_server">Reflector</label><input type="text" id="svx_server" data-cfg placeholder="Rechnername des SvxReflectors">
@@ -127,36 +219,46 @@ header select#sprache { width: auto; padding: 3px 6px; font-size: 12px; }
         <div style="flex:0 0 4em"><label for="hotspot_endung" title="Hotspot-Endung: zwei Ziffern von 00 bis 99, z. B. 01. Damit meldet sich der Spielleiter als eigener Hotspot an und HamTalk kann parallel verbunden bleiben.">Endung</label><input type="text" id="hotspot_endung" data-cfg maxlength="2" inputmode="numeric" pattern="[0-9]{0,2}" placeholder="leer"></div>
         <div><label for="frequenz_mhz">MHz</label><input type="number" id="frequenz_mhz" data-cfg step="0.0125"></div>
       </div>
-      <label for="passwort" id="pwzeile1"><span class="nur_dmr">Hotspot-Passwort (SelfCare) –</span><span class="nur_svx">Reflector-Schlüssel –</span><span class="nur_echolink">EchoLink-Passwort –</span> <span id="pwstand">nicht gespeichert</span></label>
+      <label for="passwort" id="pwzeile1"><span class="nur_dmr">Hotspot-Passwort (SelfCare) –</span><span class="nur_svx nur_fmfunk">Reflector-Schlüssel –</span><span class="nur_echolink">EchoLink-Passwort –</span> <span id="pwstand">nicht gespeichert</span></label>
       <div class="zeile" id="pwzeile2"><input type="password" id="passwort" autocomplete="off" placeholder="nur zum Ändern eingeben"><button id="pwspeichern" style="flex:0">Sichern</button></div>
       <div class="knoepfe"><button class="haupt" id="verbinden">Verbinden</button><button id="trennen">Trennen</button></div>
       <div class="hinweis nur_dmr">Das Passwort liegt nur im Schlüsselbund dieses Macs. Mit derselben DMR-ID kann immer nur ein Programm angemeldet sein – HamTalk vorher beenden oder eine Hotspot-Endung eintragen.</div>
       <div class="hinweis nur_svx">Anmeldename und Schlüssel vergibt der Betreiber des Reflectors; der Schlüssel liegt nur im Schlüsselbund dieses Macs. EchoLink-Teilnehmer spielen über einen SvxLink-Knoten mit, der in derselben Sprechgruppe hängt. Im Verlauf steht das Rufzeichen des Knotens.</div>
+      <div class="hinweis nur_fmfunk">Das FM-Funknetz läuft über einen SvxReflector; Reflector und Port sind als Beispiel voreingestellt und lassen sich ändern. Anmeldename und Schlüssel vergibt der Betreiber, der Schlüssel liegt nur im Schlüsselbund dieses Macs. Bitte die Regeln des Netzes beachten und vor einem Spiel auf einer belebten Sprechgruppe den Betreiber fragen. Im Verlauf steht das Rufzeichen des Knotens.</div>
       <div class="hinweis nur_echolink">Anmeldung mit deinem bei EchoLink freigeschalteten Rufzeichen; das Passwort liegt nur im Schlüsselbund dieses Macs. Die EchoLink-App darf nicht gleichzeitig mit demselben Rufzeichen angemeldet sein. Ist die Gegenstelle ein Relais oder Link, geht alles Gesendete dort auf die Frequenz. Im Verlauf steht das Rufzeichen der Gegenstelle.</div>
       <div class="hinweis nur_funk">Der Spielleiter hört und spricht über das Funkgerät, das an tmv71-remote hängt – wie ein weiteres Browserfenster der Fernsteuerung. Frequenz, Ablage, Subton und Leistung stellst du dort ein; gesendet wird auf dem dort gewählten Sendeband. Die Fernsteuerung hat keine Anmeldung und ist nur im Heimnetz erreichbar. Ein FM-Gerät weiß nicht, wer spricht: Im Verlauf steht „FUNK“.</div>
       <div class="hinweis nur_funk" id="webrtchinweis" hidden>Die WebRTC-Bibliothek fehlt. Im Terminal „zsh install.command“ ausführen und das Programm neu starten.</div>
       <div class="hinweis nur_echolink" id="gsmhinweis" hidden>Die GSM-Bibliothek fehlt. Im Terminal „brew install libgsm“ ausführen und das Programm neu starten.</div>
-      <div class="hinweis nur_svx" id="opushinweis" hidden>Die Opus-Bibliothek fehlt. Im Terminal „brew install opus“ ausführen und das Programm neu starten.</div>
+      <div class="hinweis nur_svx nur_fmfunk" id="opushinweis" hidden>Die Opus-Bibliothek fehlt. Im Terminal „brew install opus“ ausführen und das Programm neu starten.</div>
     </section>
     <section>
-      <h2>Spiel</h2>
-      <select id="spiel"></select>
-      <div class="knoepfe"><button class="haupt" id="spielstart">Neu starten</button><button id="spielpause">Spielpause</button><button class="gefahr" id="spielende">Beenden</button></div>
-      <div class="hinweis" id="pausenhinweis" hidden>Spielpause: Funksprüche werden mitgeschrieben, aber nicht gespielt. Deine eigenen Befehle gehen weiter.</div>
-      <label for="standname">Spielstand speichern</label>
-      <div class="zeile"><input type="text" id="standname" placeholder="Name, z. B. Montag 1" maxlength="40"><button id="stand_speichern">Speichern</button></div>
-      <label for="staende">Gespeicherte Spielstände</label>
-      <div class="zeile"><select id="staende"></select><button id="stand_laden">Laden</button><button id="stand_loeschen" class="gefahr" title="Gewählten Spielstand löschen">Löschen</button></div>
-      <div class="hinweis">Nach jedem Zug wird zusätzlich der Stand „automatisch“ gesichert.</div>
+      <h2>Spielablauf</h2>
       <label for="modus">Erkannte Befehle</label>
       <select id="modus" data-cfg>
         <option value="bestaetigen">erst nach meiner Bestätigung spielen</option>
         <option value="auto">automatisch spielen</option>
         <option value="hoeren">nur anzeigen</option>
       </select>
+      <label class="schalter" title="Fieldday und Fuchsjagd streuen dann etwas Slapstick und Nebensachen ein, zum Beispiel lässt sich die Blume im Blumentopf gießen. Punkte und Lösungsweg bleiben gleich. Gilt sofort, auch im laufenden Spiel."><input type="checkbox" id="spass" data-cfg> Spaßmodus (Fieldday, Fuchsjagd)</label>
       <label class="schalter"><input type="checkbox" id="befehl_ansagen" data-cfg> Befehl mit Rufzeichen wiederholen</label>
       <label class="schalter" title="Wird in einem Funkspruch kein Befehl erkannt, antwortet der Spielleiter „Das habe ich nicht verstanden“, statt zu schweigen."><input type="checkbox" id="nicht_verstanden" data-cfg> „Nicht verstanden“ ansagen</label>
+      <label class="schalter" title="Unterhält sich die Runde – eine Frage in die Runde, ein Anruf an eine andere Station, ein langer Durchgang fast ohne Spielwörter –, wird der Funkspruch nicht als Spielzug gewertet und nicht beantwortet. Im Verlauf lässt er sich trotzdem von Hand spielen. „Spielleiter, …“ oder „Befehl …“ am Anfang gilt immer als Spielzug."><input type="checkbox" id="gespraech_erkennen" data-cfg> Gespräche unter Teilnehmern erkennen</label>
       <label class="schalter" title="Die Antwort beginnt mit dem Rufzeichen dessen, der den Befehl gefunkt hat – gesprochen im Funkalphabet."><input type="checkbox" id="empfaenger_nennen" data-cfg> Rufzeichen des Empfängers voranstellen</label>
+      <label for="vorschlaege_modus">Vorschläge den Mitspielern ansagen</label>
+      <select id="vorschlaege_modus" data-cfg data-name="vorschlaege">
+        <option value="haengt">wenn es hakt</option>
+        <option value="immer">nach jeder Antwort</option>
+        <option value="nie">nie von selbst</option>
+      </select>
+      <div class="hinweis">„Wenn es hakt“ heißt: dieselbe Antwort kam zweimal, oder zwei Funksprüche hintereinander enthielten keinen Befehl.</div>
+    </section>
+    <section>
+      <h2>Spielstände</h2>
+      <label for="standname">Spielstand speichern</label>
+      <div class="zeile"><input type="text" id="standname" placeholder="Name, z. B. Montag 1" maxlength="40"><button id="stand_speichern">Speichern</button></div>
+      <label for="staende">Gespeicherte Spielstände</label>
+      <div class="zeile"><select id="staende"></select><button id="stand_laden">Laden</button><button id="stand_loeschen" class="gefahr" title="Gewählten Spielstand löschen">Löschen</button></div>
+      <div class="hinweis">Nach jedem Zug wird zusätzlich der Stand „automatisch“ gesichert.</div>
     </section>
     <section>
       <h2>Sprachausgabe</h2>
@@ -172,48 +274,6 @@ header select#sprache { width: auto; padding: 3px 6px; font-size: 12px; }
         <div><label for="kennung_minuten">alle … Minuten</label><input type="number" id="kennung_minuten" data-cfg min="1" max="30"></div>
         <div><label for="schlusswort">Schlusswort</label><input type="text" id="schlusswort" data-cfg></div>
       </div>
-    </section>
-  </div>
-
-  <div>
-    <section>
-      <h2>Kanal</h2>
-      <div id="jetzt"></div>
-      <div id="netzdiagnose" class="hinweis"></div>
-      <h2>Verlauf</h2>
-      <div id="verlauf"></div>
-    </section>
-  </div>
-
-  <div>
-    <section>
-      <h2>Sendeliste</h2>
-      <div id="sendeliste"></div>
-      <div class="knoepfe"><button id="anhalten">Anhalten</button><button class="gefahr" id="alles_stopp">Alles stoppen</button></div>
-    </section>
-    <section>
-      <h2>Vorschläge für den nächsten Zug</h2>
-      <div id="vorschlaege" class="knoepfe" style="margin-top:0"></div>
-      <div id="loesung_etappe" class="hinweis"></div>
-      <label class="schalter"><input type="checkbox" id="loesung_zeigen" data-cfg> Richtigen Zug markieren (★, nur hier sichtbar)</label>
-      <label for="vorschlaege_modus">Den Mitspielern ansagen</label>
-      <div class="zeile">
-        <select id="vorschlaege_modus" data-cfg data-name="vorschlaege">
-          <option value="haengt">wenn es hakt</option>
-          <option value="immer">nach jeder Antwort</option>
-          <option value="nie">nie von selbst</option>
-        </select>
-        <button id="vorschlaege_los">Jetzt ansagen</button>
-      </div>
-      <div class="hinweis">Ein Klick auf einen Vorschlag spielt ihn sofort. „Wenn es hakt“ heißt: dieselbe Antwort kam zweimal, oder zwei Funksprüche hintereinander enthielten keinen Befehl.</div>
-    </section>
-    <section>
-      <h2>Spielleiter</h2>
-      <label for="direkt">Befehl direkt ans Spiel</label>
-      <div class="zeile"><input type="text" id="direkt" placeholder="z. B. nimm Lampe"><button id="direkt_los" style="flex:0">Spielen</button></div>
-      <label for="ansage">Eigene Ansage (wird gesprochen)</label>
-      <textarea id="ansage" rows="2" placeholder="z. B. Willkommen zur Montagsrunde …"></textarea>
-      <div class="knoepfe"><button id="ansage_los">Ansagen</button></div>
     </section>
     <section>
       <h2>Test ohne Funk</h2>
@@ -232,6 +292,18 @@ let Z = null, gesehen = 0, erster = true;
 let LANG = 'de';                       // Sprache, in der die Seite gerade dasteht (Quelltext: Deutsch)
 const EN = {
    "Funk-": "Radio ",
+   "Betrieb": "Operation",
+   "Anklicken trennt die Verbindung.": "Click to disconnect.",
+   "Anklicken verbindet mit dem gewählten Funknetz.": "Click to connect to the selected network.",
+   "Verbindung zum Funknetz trennen?": "Disconnect from the radio network?",
+   "Zwischen der Ansicht für den Funkbetrieb und den Einstellungen wechseln": "Switch between the view for operating and the settings",
+   "Das FM-Funknetz läuft über einen SvxReflector; Reflector und Port sind als Beispiel voreingestellt und lassen sich ändern. Anmeldename und Schlüssel vergibt der Betreiber, der Schlüssel liegt nur im Schlüsselbund dieses Macs. Bitte die Regeln des Netzes beachten und vor einem Spiel auf einer belebten Sprechgruppe den Betreiber fragen. Im Verlauf steht das Rufzeichen des Knotens.": "The FM-Funknetz runs over an SvxReflector; reflector and port are preset as an example and can be changed. Login name and key are issued by the operator; the key is kept only in this Mac's keychain. Please observe the rules of the network and ask the operator before playing on a busy talk group. The log shows the callsign of the node.",
+   "Einstellungen": "Settings",
+   "Spielablauf": "Game flow",
+   "Spielstände": "Saved games",
+   "Vorschläge den Mitspielern ansagen": "Announce suggestions to the players",
+   "Ein Klick auf einen Vorschlag spielt ihn sofort.": "A click on a suggestion plays it at once.",
+   "„Wenn es hakt“ heißt: dieselbe Antwort kam zweimal, oder zwei Funksprüche hintereinander enthielten keinen Befehl.": "“When stuck” means: the same answer came twice, or two overs in a row contained no command.",
    "Spielleiter": "Game Master",
    "Funknetz": "Radio network",
    "EchoLink (direkt)": "EchoLink (direct)",
@@ -276,8 +348,10 @@ const EN = {
    "Letztes Sprachpaket vom Reflector: {0}, von {1} ({2} Pakete bisher)": "Last voice packet from the reflector: {0}, from {1} ({2} packets so far)",
    "Erkennung": "Recognition",
    "kein Spiel": "no game",
-   "Mithören": "Monitor",
-   "Empfang hören": "Hear reception",
+   "Ton im Browser": "Sound in browser",
+   "Live-Empfang": "Live reception",
+   "Spielt in diesem Browserfenster ab, was über den Kanal geht: die Ansagen des Spielleiters und die empfangenen Funksprüche. Aus: Das Dashboard bleibt stumm; auf den Funk hat das keinen Einfluss.": "Plays in this browser window what goes over the channel: the game master's announcements and the received overs. Off: the dashboard stays silent; this has no effect on the radio.",
+   "Empfangene Funksprüche in diesem Browserfenster abspielen. Aus: Du hörst nur die Ansagen des Spielleiters; im Verlauf lassen sich die Funksprüche weiter einzeln anhören. Wirkt nur, wenn „Ton im Browser“ an ist.": "Play received overs in this browser window. Off: you only hear the game master's announcements; the overs can still be played one by one in the log. Only has an effect while “Sound in browser” is on.",
    "Aus: empfangene Funksprüche werden nicht abgespielt, nur die Ansagen des Spiels. Im Verlauf lassen sie sich weiter einzeln anhören.": "Off: received transmissions are not played, only the game’s announcements. You can still listen to each one in the log.",
    "Zwischen hellem und dunklem Farbschema wechseln": "Switch between light and dark colour scheme",
    "Hauptschalter: Solange er aus ist, geht nichts auf den Funk.": "Master switch: while it is off, nothing goes on the air.",
@@ -313,6 +387,8 @@ const EN = {
    "automatisch spielen": "play automatically",
    "nur anzeigen": "only show",
    "Befehl mit Rufzeichen wiederholen": "Repeat command with callsign",
+   "Spaßmodus (Fieldday, Fuchsjagd)": "Fun mode (Field Day, Fox Hunt)",
+   "Fieldday und Fuchsjagd streuen dann etwas Slapstick und Nebensachen ein, zum Beispiel lässt sich die Blume im Blumentopf gießen. Punkte und Lösungsweg bleiben gleich. Gilt sofort, auch im laufenden Spiel.": "Field Day and Fox Hunt then add a little slapstick and side business; for example the flower in the flowerpot can be watered. Points and solution stay the same. Takes effect at once, even in a running game.",
    "Die Antwort beginnt mit dem Rufzeichen dessen, der den Befehl gefunkt hat – gesprochen im Funkalphabet.": "The answer starts with the callsign of whoever sent the command – spoken in the phonetic alphabet.",
    "„Nicht verstanden“ ansagen": "Announce “not understood”",
    "Wird in einem Funkspruch kein Befehl erkannt, antwortet der Spielleiter „Das habe ich nicht verstanden“, statt zu schweigen.": "If no command is recognised in a transmission, the game master answers “I did not understand that” instead of staying silent.",
@@ -384,6 +460,9 @@ const EN = {
    "gespielt": "played",
    "verworfen": "discarded",
    "kein Befehl erkannt": "no command recognised",
+   "Gespräch – nicht gewertet": "conversation – not counted",
+   "Gespräche unter Teilnehmern erkennen": "Recognise conversation between participants",
+   "Unterhält sich die Runde – eine Frage in die Runde, ein Anruf an eine andere Station, ein langer Durchgang fast ohne Spielwörter –, wird der Funkspruch nicht als Spielzug gewertet und nicht beantwortet. Im Verlauf lässt er sich trotzdem von Hand spielen. „Spielleiter, …“ oder „Befehl …“ am Anfang gilt immer als Spielzug.": "When the round is chatting – a question to the others, a call to another station, a long over with hardly any game words – the over is not counted as a move and not answered. It can still be played by hand in the log. Starting with “game master, …” or “command …” always counts as a move.",
    "zu kurz": "too short",
    "kein Spiel aktiv": "no game active",
    "Spielpause – nicht gewertet": "paused – not counted",
@@ -425,6 +504,7 @@ const fest = [];
   document.querySelectorAll('[title], [placeholder]').forEach(e => ['title', 'placeholder'].forEach(a => { if (e.getAttribute(a)) fest.push([e, a, e.getAttribute(a)]); }));
 })();
 const PROBE = 'Hier ist DK1FO, nimm die Lampe, kommen';
+const TON_HILFE = $('mithoeren').parentElement.title;      // deutscher Hilfetext des Schalters „Ton im Browser“
 function uebersetze_seite() {
   const probe_alt = [PROBE, EN[PROBE]].includes($('probe').value);
   fest.forEach(([n, art, de]) => {
@@ -437,6 +517,7 @@ function uebersetze_seite() {
   elemente.forEach(k => { k.dataset.bild = ''; });          // Verlauf und Vorschlaege neu zeichnen
   $('vorschlaege').dataset.inhalt = '';
   setze_thema(document.documentElement.dataset.thema === 'hell');
+  if (typeof zeige_ansicht === 'function') zeige_ansicht(localStorage.getItem('ansicht'));
 }
 const elemente = new Map(), abspielliste = [];
 let spielt = false;
@@ -480,20 +561,23 @@ function zeige(z) {
   zeige_cfg(z.cfg);
   const v = z.verbindung;
   $('vpunkt').className = 'punkt ' + ({ verbunden: 'gruen', verbinde: 'gelb blink', fehler: 'rot' }[v.zustand] || '');
-  const svx = z.cfg.netz === 'svx', echolink = z.cfg.netz === 'echolink', funk = z.cfg.netz === 'funk';
-  document.querySelectorAll('.nur_dmr, .nur_svx, .nur_echolink, .nur_funk').forEach(e => {
+  const fmfunk = z.cfg.netz === 'fmfunk', svx = z.cfg.netz === 'svx' || fmfunk, echolink = z.cfg.netz === 'echolink', funk = z.cfg.netz === 'funk';
+  document.querySelectorAll('.nur_dmr, .nur_svx, .nur_fmfunk, .nur_echolink, .nur_funk').forEach(e => {
     e.hidden = !e.classList.contains('nur_' + z.cfg.netz) || (e.id === 'opushinweis' && z.opus) || (e.id === 'gsmhinweis' && z.gsm) || (e.id === 'webrtchinweis' && z.webrtc);
   });
   $('pwzeile1').hidden = $('pwzeile2').hidden = funk;          // tmv71-remote kennt keine Anmeldung
-  $('vtext').textContent = { verbunden: (funk ? t('Funkgerät') + ' · ' : echolink ? 'EchoLink · ' : svx ? 'SvxReflector · TG ' : 'BrandMeister · TG ') + z.ziel, verbinde: t('verbinde …'), fehler: t('Fehler'), getrennt: t('getrennt') }[v.zustand];
-  $('vtext').title = v.fehler || '';
+  $('vtext').textContent = { verbunden: (funk ? t('Funkgerät') + ' · ' : echolink ? 'EchoLink · ' : fmfunk ? 'FM-Funknetz · TG ' : svx ? 'SvxReflector · TG ' : 'BrandMeister · TG ') + z.ziel, verbinde: t('verbinde …'), fehler: t('Fehler'), getrennt: t('getrennt') }[v.zustand];
+  $('vtext').title = '';
+  $('vpille').dataset.zustand = v.zustand;
+  $('vpille').title = (v.fehler ? v.fehler + ' – ' : '') + t(v.zustand === 'verbunden' || v.zustand === 'verbinde' ? 'Anklicken trennt die Verbindung.' : 'Anklicken verbindet mit dem gewählten Funknetz.');
   $('epunkt').className = 'punkt ' + (z.erkennung.bereit ? 'gruen' : z.erkennung.verfuegbar ? 'gelb blink' : 'rot');
   $('etext').textContent = t(z.erkennung.bereit ? 'Erkennung bereit' : z.erkennung.verfuegbar ? 'Erkennung lädt …' : 'Erkennung fehlt');
-  $('mithoeren').parentElement.title = z.ton ? '' : t('Der Ton läuft gerade in einem anderen Dashboard-Fenster. Anklicken holt ihn hierher.');
+  $('mithoeren').parentElement.title = z.ton ? t(TON_HILFE) : t('Der Ton läuft gerade in einem anderen Dashboard-Fenster. Anklicken holt ihn hierher.');
   if (!z.ton) $('mithoeren').checked = false;
   $('mithoeren').parentElement.style.opacity = z.ton ? 1 : .45;
   const sm = z.sprachmodell;
   $('stimmhinweis').textContent = !sm.gewaehlt ? '' : sm.bereit ? t('Sprachmodell bereit.') : (sm.fehler || t('Sprachmodell lädt – bis dahin spricht die Systemstimme.'));
+  $('epille').title = $('etext').textContent;
   $('spielpille').textContent = z.spiel.laeuft ? z.spiele[z.spiel.name] + (z.pause ? t(' – Pause') : '') : t('kein Spiel');
   $('spielpause').textContent = t(z.pause ? 'Weiterspielen' : 'Spielpause');
   $('spielpause').classList.toggle('haupt', !!z.pause);
@@ -575,7 +659,7 @@ function zeige(z) {
 }
 
 const STATUS = { erkenne: ['wird erkannt …', 'gelb'], offen: ['wartet auf dich', 'gelb'], gespielt: ['gespielt', 'gruen'], verworfen: ['verworfen', ''],
-  kein_befehl: ['kein Befehl erkannt', ''], zu_kurz: ['zu kurz', ''], kein_spiel: ['kein Spiel aktiv', ''], pause: ['Spielpause – nicht gewertet', ''], keine_erkennung: ['ohne Erkennung', ''],
+  kein_befehl: ['kein Befehl erkannt', ''], gespraech: ['Gespräch – nicht gewertet', ''], zu_kurz: ['zu kurz', ''], kein_spiel: ['kein Spiel aktiv', ''], pause: ['Spielpause – nicht gewertet', ''], keine_erkennung: ['ohne Erkennung', ''],
   sendet: ['auf Sendung', 'gelb'], gesendet: ['gesendet', 'gruen'], lokal: ['nur Dashboard', ''], abgebrochen: ['abgebrochen', ''] };
 
 function baue(e) {
@@ -594,7 +678,7 @@ function baue(e) {
   if (clips(e).length) { const b = el('button', 'klein', t('▶ anhören')); b.onclick = () => abspielen(clips(e), true); kopf.append(b); }
   if (e.art === 'rx') {
     k.append(el('div', 'txt', e.text ? t('„{0}“', e.text) : (e.status === 'erkenne' ? '' : t('(nichts verstanden)'))));
-    if (['offen', 'kein_befehl', 'verworfen'].includes(e.status)) {
+    if (['offen', 'kein_befehl', 'verworfen', 'gespraech'].includes(e.status)) {
       const z = el('div', 'entscheid'); const f = el('input'); f.type = 'text'; f.value = e.befehl; f.placeholder = t('Befehl fürs Spiel');
       f.setAttribute('aria-label', t('Befehl von {0}', e.rufzeichen));
       const ja = el('button', e.status === 'offen' ? 'haupt' : '', t('Spielen')), nein = el('button', '', t('Verwerfen'));
@@ -669,7 +753,7 @@ $('sendeschalter').onclick = () => {
   const an = !Z.cfg.senden_erlaubt;
   const frage = Z.cfg.netz === 'funk' ? t('Sender scharf schalten?\n\nAb jetzt drückt der Spielleiter die Sendetaste des Funkgeräts und spricht alle Ausgaben als {0} auf {1}.', Z.cfg.rufzeichen, Z.ziel)
     : Z.cfg.netz === 'echolink' ? t('Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als {0} über EchoLink an {1} – bei einem Relais oder Link auch dort auf die Frequenz.', Z.cfg.rufzeichen, Z.ziel)
-    : t('Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als {0} in die Talkgroup {1}.', Z.cfg.netz === 'svx' ? (Z.cfg.svx_rufzeichen || Z.cfg.rufzeichen) : Z.cfg.rufzeichen, Z.ziel);
+    : t('Sender scharf schalten?\n\nAb jetzt gehen alle Ausgaben als {0} in die Talkgroup {1}.', Z.cfg.netz === 'svx' ? (Z.cfg.svx_rufzeichen || Z.cfg.rufzeichen) : Z.cfg.netz === 'fmfunk' ? (Z.cfg.fmfunk_rufzeichen || Z.cfg.rufzeichen) : Z.cfg.rufzeichen, Z.ziel);
   if (an && !confirm(frage)) return;
   sende('einstellungen', { senden_erlaubt: an });
 };
@@ -730,7 +814,7 @@ $('ptt').addEventListener('keydown', e => { if (e.key === ' ' && !e.repeat) ptt_
 $('ptt').addEventListener('keyup', e => { if (e.key === ' ') ptt_aus(); });
 
 // ---- Seitenpanels einklappen (Klick auf die Ueberschrift); der Zustand bleibt im Browser gemerkt
-document.querySelectorAll('main > :first-child section, main > :last-child section').forEach(s => {
+document.querySelectorAll('#einstellungen section, #betrieb .seitenspalte section').forEach(s => {
   const kopf = s.querySelector('h2'); if (!kopf) return;
   const merk = 'panel-zu:' + kopf.textContent.trim();
   s.classList.add('klappbar');
@@ -742,12 +826,36 @@ document.querySelectorAll('main > :first-child section, main > :last-child secti
   kopf.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); um(); } });
 });
 
+// ---- Zwei Ansichten: Betrieb (fuer den Funkabend) und Einstellungen; die Wahl bleibt gemerkt
+function zeige_ansicht(name) {
+  if (!['betrieb', 'einstellungen'].includes(name)) name = 'betrieb';
+  document.querySelectorAll('.ansicht').forEach(a => { a.hidden = a.id !== name; });
+  $('ansichtknopf').querySelectorAll('span').forEach(h => h.classList.toggle('an', h.dataset.ansicht === name));
+  $('ansichtknopf').setAttribute('aria-label', t(name === 'einstellungen' ? 'Einstellungen' : 'Betrieb'));
+  localStorage.setItem('ansicht', name);
+  document.documentElement.style.setProperty('--kopf', (document.querySelector('header').offsetHeight + 8) + 'px');
+}
+// Klick auf eine Haelfte waehlt sie; auf die schon gewaehlte (oder per Tastatur) wechselt zur anderen
+$('ansichtknopf').onclick = e => {
+  const jetzt = $('einstellungen').hidden ? 'betrieb' : 'einstellungen', ziel = e.target.dataset && e.target.dataset.ansicht;
+  zeige_ansicht(ziel && ziel !== jetzt ? ziel : jetzt === 'betrieb' ? 'einstellungen' : 'betrieb');
+};
+zeige_ansicht(localStorage.getItem('ansicht'));
+window.addEventListener('resize', () => zeige_ansicht(localStorage.getItem('ansicht')));
+// Die Statusanzeige in der Titelzeile ist zugleich der Knopf: getrennt -> verbinden, verbunden -> (nach Rueckfrage) trennen
+$('vpille').onclick = () => {
+  const z = $('vpille').dataset.zustand;
+  if (z === 'verbunden' || z === 'verbinde') { if (confirm(t('Verbindung zum Funknetz trennen?'))) $('trennen').click(); }
+  else $('verbinden').click();
+};
+
 $('rx_hoeren').checked = localStorage.getItem('rx-hoeren') !== '0';
 
 // ---- Farbschema: gemerkte Wahl, sonst wie das System
 function setze_thema(hell) {
   document.documentElement.dataset.thema = hell ? 'hell' : 'dunkel';
-  $('thema').textContent = t(hell ? '☾ Dunkel' : '☀ Hell');
+  $('thema').textContent = hell ? '☾' : '☀';
+  $('thema').setAttribute('aria-label', t(hell ? '☾ Dunkel' : '☀ Hell'));
 }
 setze_thema((localStorage.getItem('thema') || (matchMedia('(prefers-color-scheme: light)').matches ? 'hell' : 'dunkel')) === 'hell');
 $('thema').onclick = () => {

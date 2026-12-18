@@ -24,9 +24,10 @@ SCHLUESSELBUND = 'funk-spielleiter'          # bleibt: unter diesem Namen liegt 
 ALTE_NAMEN = {'Qwen3: erzaehler': 'Qwen3: narrator', 'Qwen3: erzaehlerin': 'Qwen3: narrator_female',
               'zahlenraten': 'number_guessing'}
 
-NETZE = ('dmr', 'svx', 'echolink', 'funk')
+NETZE = ('dmr', 'svx', 'fmfunk', 'echolink', 'funk')
+REFLECTOR = ('svx', 'fmfunk')            # beide sprechen das SvxReflector-Protokoll, mit je eigenen Einstellungen
 NETZNAMEN = {'dmr': 'BrandMeister (DMR)', 'svx': 'SvxReflector (SvxLink/EchoLink)', 'echolink': 'EchoLink (direkt)',
-             'funk': 'Funkgerät (tmv71-remote)'}
+             'funk': 'Funkgerät (tmv71-remote)', 'fmfunk': 'FM-Funknetz (SvxReflector)'}
 
 STANDARD = {
     'netz': 'dmr',                   # 'dmr' (BrandMeister) | 'svx' (SvxReflector) | 'echolink' (direkt) | 'funk' (Funkgeraet)
@@ -40,6 +41,10 @@ STANDARD = {
     'svx_port': 5300,
     'svx_tg': 0,                     # Sprechgruppe am Reflector
     'svx_rufzeichen': '',            # Anmeldename am Reflector; leer = das Rufzeichen
+    'fmfunk_server': 'reflector-network.eu',   # FM-Funknetz: Reflector und Port als Beispiel voreingestellt
+    'fmfunk_port': 5308,
+    'fmfunk_tg': 0,
+    'fmfunk_rufzeichen': '',
     'dmr_id': 0,                     # eigene DMR-ID, im Dashboard eintragen
     'rufzeichen': '',
     'hotspot_endung': '01',          # '' = DMR-ID selbst; '01'..'99' = eigener Hotspot-Eintrag
@@ -60,6 +65,8 @@ STANDARD = {
     'schlusswort': 'Bitte kommen.',
     'befehl_ansagen': True,          # "DK1FO: nimm Lampe." vor der Antwort
     'namen_nachschlagen': True,
+    'spass': False,                  # Spassmodus: Slapstick und Nebensachen in Spielen, die das koennen
+    'gespraech_erkennen': True,      # Gespraeche unter den Teilnehmern nicht als Spielzug werten
     'nicht_verstanden': True,        # auf einen Funkspruch ohne erkennbaren Befehl antworten statt zu schweigen
     'empfaenger_nennen': False,      # "DK1FO, du bist im Brunnenhaus …" – Rufzeichen vor die Antwort
     'vorschlaege': 'haengt',         # ansagen: 'nie' | 'haengt' (wenn es hakt) | 'immer'
@@ -101,6 +108,7 @@ class Spielleiter:
         self.pcm = funk_netz.PcmCodec()
         self.netze = {'dmr': dmr_netz.DmrNetz(self.vocoder, self._vom_netz),
                       'svx': svx_netz.SvxNetz(self.opus, self._vom_netz),
+                      'fmfunk': svx_netz.SvxNetz(self.opus, self._vom_netz),
                       'echolink': echolink_netz.EchoLinkNetz(self.gsm, self._vom_netz),
                       'funk': funk_netz.FunkNetz(self.pcm, self._vom_netz)}
         if self.cfg['netz'] not in NETZE:
@@ -146,7 +154,7 @@ class Spielleiter:
     @property
     def codec(self):
         """Der Sprach-Codec des gewaehlten Netzes (AMBE+2 oder Opus)."""
-        return {'svx': self.opus, 'echolink': self.gsm, 'funk': self.pcm}.get(self.cfg['netz'], self.vocoder)
+        return {'svx': self.opus, 'fmfunk': self.opus, 'echolink': self.gsm, 'funk': self.pcm}.get(self.cfg['netz'], self.vocoder)
 
     def _ziel(self):
         """Wohin gesendet wird: Talkgroup, Sprechgruppe oder EchoLink-Gegenstelle."""
@@ -154,7 +162,7 @@ class Spielleiter:
             return self.netz.gegenstelle if self.netz.verbunden else self.cfg['echolink_ziel']
         if self.cfg['netz'] == 'funk':
             return self.netz.frequenz if self.netz.verbunden and self.netz.frequenz else self.cfg['funk_adresse']
-        return int(self.cfg['svx_tg'] if self.cfg['netz'] == 'svx' else self.cfg['tg'])
+        return int(self._r('tg') if self.cfg['netz'] in REFLECTOR else self.cfg['tg'])
 
     # ---------------------------------------------------------------- Zustand
     def _neu(self):
@@ -232,12 +240,16 @@ class Spielleiter:
             self.cfg['rufzeichen'] = self.cfg['rufzeichen'].strip().upper()
             self.cfg['svx_rufzeichen'] = self.cfg['svx_rufzeichen'].strip().upper()
             self.cfg['svx_server'] = self.cfg['svx_server'].strip()
+            self.cfg['fmfunk_rufzeichen'] = self.cfg['fmfunk_rufzeichen'].strip().upper()
+            self.cfg['fmfunk_server'] = self.cfg['fmfunk_server'].strip()
             self.cfg['echolink_ziel'] = self.cfg['echolink_ziel'].strip().upper()
             self.cfg['echolink_proxy'] = self.cfg['echolink_proxy'].strip()
             self.cfg['funk_adresse'] = self.cfg['funk_adresse'].strip()
             if self.cfg['netz'] not in NETZE:
                 self.cfg['netz'] = altes_netz
             netzwechsel = self.cfg['netz'] != altes_netz
+            if self.spiel:
+                self.spiel.spass = bool(self.cfg['spass'])     # gilt sofort, auch im laufenden Spiel
             if netzwechsel:
                 self.cfg['senden_erlaubt'] = False     # nie ungefragt im anderen Netz senden
             # Neues Rufzeichen: die Rufzeichennennung passend dazu neu bilden
@@ -256,7 +268,7 @@ class Spielleiter:
             self.netze[altes_netz].trenne()
             self.hinweis(self._('Funknetz: %s. Der Sender ist aus.')
                          % self._(NETZNAMEN[self.cfg['netz']]))
-        if {'dmr_id', 'netz', 'rufzeichen', 'svx_rufzeichen', 'svx_server'} & set(werte):
+        if {'dmr_id', 'netz', 'rufzeichen', 'svx_rufzeichen', 'svx_server', 'fmfunk_rufzeichen', 'fmfunk_server'} & set(werte):
             self._hat_passwort = bool(self._passwort())
         self._weckruf.set()
         self._neu()
@@ -297,7 +309,7 @@ class Spielleiter:
             return
         with self.sperre:
             spiel.stopp()
-            self.spiel = spiele.lade(name, os.path.join(WURZEL, 'saves'), self._spielsprache(name))
+            self.spiel = self._lade_spiel(name)
         text = self.spiel.lade_stand(stand)
         self.letzte_antwort = ''
         self._eintrag('spiel', text=text, befehl=self._('Sprache: Deutsch.'), von='')
@@ -310,13 +322,17 @@ class Spielleiter:
             self.hinweis(self._('Sprachmodell bereit.') if ok else self._('Sprachmodell: ') + self._(self.neural.fehler))
 
     # -------------------------------------------------------------- Anmeldung
+    def _r(self, feld):
+        """Einstellung des gewaehlten Reflector-Netzes: 'server' -> svx_server oder fmfunk_server."""
+        return self.cfg['%s_%s' % (self.cfg['netz'] if self.cfg['netz'] in REFLECTOR else 'svx', feld)]
+
     def svx_rufzeichen(self):
-        return self.cfg['svx_rufzeichen'] or self.cfg['rufzeichen']
+        return self._r('rufzeichen') or self.cfg['rufzeichen']
 
     def _konto(self):
         """Name, unter dem das Passwort des gewaehlten Netzes im Schluesselbund liegt."""
-        if self.cfg['netz'] == 'svx':
-            return 'svx:%s@%s' % (self.svx_rufzeichen(), self.cfg['svx_server'].lower())
+        if self.cfg['netz'] in REFLECTOR:
+            return 'svx:%s@%s' % (self.svx_rufzeichen(), self._r('server').lower())
         if self.cfg['netz'] == 'echolink':
             return 'echolink:%s' % self.cfg['rufzeichen']
         if self.cfg['netz'] == 'funk':
@@ -345,7 +361,7 @@ class Spielleiter:
         return int(str(self.cfg['dmr_id']) + endung.zfill(2)) if endung else int(self.cfg['dmr_id'])
 
     def verbinde(self):
-        if self.cfg['netz'] == 'svx':
+        if self.cfg['netz'] in REFLECTOR:
             return self._verbinde_svx()
         if self.cfg['netz'] == 'echolink':
             return self._verbinde_echolink()
@@ -367,14 +383,14 @@ class Spielleiter:
         if not self.opus.verfuegbar:
             self.hinweis(self._('Opus-Bibliothek fehlt (brew install opus)'))
             return
-        if not c['svx_server'] or not self.svx_rufzeichen() or not int(c['svx_tg']):
+        if not self._r('server') or not self.svx_rufzeichen() or not int(self._r('tg')):
             self.hinweis(self._('Bitte zuerst Reflector, Rufzeichen und Sprechgruppe eintragen.'))
             return
         schluessel = self._passwort()
         if not schluessel:
             self.hinweis(self._('Kein Reflector-Schlüssel gespeichert.'))
             return
-        self.netz.verbinde(c['svx_server'], c['svx_port'], self.svx_rufzeichen(), schluessel, c['svx_tg'])
+        self.netz.verbinde(self._r('server'), self._r('port'), self.svx_rufzeichen(), schluessel, self._r('tg'))
 
     def _verbinde_echolink(self):
         c = self.cfg
@@ -405,13 +421,24 @@ class Spielleiter:
         threading.Thread(target=self.netz.trenne, daemon=True).start()     # Abmelden kann dauern
 
     # ------------------------------------------------------------------ Spiel
+    NEUSTART = re.compile(r'\b(neues spiel|noch ?mal|noch einmal|new game|play again|once more)\b')
+
+    def _lade_spiel(self, name):
+        spiel = spiele.lade(name, os.path.join(WURZEL, 'saves'), self._spielsprache(name))
+        spiel.spass = bool(self.cfg['spass'])
+        return spiel
+
+    def _will_neustart(self, text):
+        """Ob jemand nach dem Spielende ein neues Spiel verlangt ("neues Spiel", "noch einmal")."""
+        return bool(self.NEUSTART.search(' '.join(re.findall(r'[a-zäöüß]+', (text or '').lower()))))
+
     def starte_spiel(self, name=None):
         with self.sperre:
             if self.spiel:
                 self.spiel.stopp()
             name = name or self.cfg['spiel']
             os.makedirs(os.path.join(WURZEL, 'saves'), exist_ok=True)
-            self.spiel = spiele.lade(name, os.path.join(WURZEL, 'saves'), self._spielsprache(name))
+            self.spiel = self._lade_spiel(name)
             self.spiel_name = name
             self.cfg['spiel'] = name
         text = self.spiel.start()
@@ -466,7 +493,7 @@ class Spielleiter:
         with self.sperre:
             if self.spiel:
                 self.spiel.stopp()
-            self.spiel = spiele.lade(spielname, os.path.join(WURZEL, 'saves'), self._spielsprache(spielname))
+            self.spiel = self._lade_spiel(spielname)
             self.spiel_name = spielname
             self.cfg['spiel'] = spielname
         text = self.spiel.lade_stand(stand)
@@ -483,7 +510,9 @@ class Spielleiter:
     def _vorschlaege(self):
         spiel = self.spiel
         try:
-            return list(spiel.vorschlaege()) if spiel and not spiel.beendet else []
+            if spiel and spiel.beendet:
+                return [self._('neues Spiel')]
+            return list(spiel.vorschlaege()) if spiel else []
         except Exception:                        # ein Fehler im Plugin darf das Dashboard nicht stoppen
             return []
 
@@ -538,10 +567,15 @@ class Spielleiter:
 
     def spiele_befehl(self, befehl, von=''):
         spiel = self.spiel
+        if spiel and spiel.beendet and self._will_neustart(befehl):
+            self.starte_spiel(self.spiel_name)           # nach dem Ende: dasselbe Spiel noch einmal
+            return
         if not spiel or spiel.beendet:
             self.hinweis(self._('Kein laufendes Spiel – Befehl „%s“ verworfen.') % befehl)
             return
         antwort = spiel.eingabe(befehl, von)
+        if spiel.beendet:                                # zum Schluss ein neues Spiel anbieten
+            antwort = antwort.rstrip() + '\n' + self._('Sagt neues Spiel, um noch einmal zu spielen.')
         self._eintrag('spiel', text=antwort, befehl=befehl, von=von)
         vorweg = ''
         if self.cfg['befehl_ansagen']:
@@ -744,9 +778,9 @@ class Spielleiter:
                 self.hinweis(self._('Über EchoLink mit %s verbunden.') % self.netz.gegenstelle)
             elif d['zustand'] == 'verbunden' and self.cfg['netz'] == 'funk':
                 self.hinweis(self._('Mit dem Funkgerät verbunden, Sendefrequenz %s.') % (self.netz.frequenz or '?'))
-            elif d['zustand'] == 'verbunden' and self.cfg['netz'] == 'svx':
+            elif d['zustand'] == 'verbunden' and self.cfg['netz'] in REFLECTOR:
                 self.hinweis(self._('Am Reflector angemeldet als %s, Sprechgruppe %d.')
-                             % (self.svx_rufzeichen(), int(self.cfg['svx_tg'])))
+                             % (self.svx_rufzeichen(), int(self._r('tg'))))
             elif d['zustand'] == 'verbunden':
                 self.hinweis(self._('Am Master angemeldet als %s.') % self.hotspot_id())
                 threading.Thread(target=self._pruefe_abo, daemon=True).start()
@@ -844,17 +878,31 @@ class Spielleiter:
         eintrag['clip'] = clip
         self._neu()
         spiel = self.spiel
-        text = self.erkennung.erkenne(pcm, spiel.erkennungshinweis() if spiel else '', self.cfg['sprache'])
+        zu_ende = bool(spiel and spiel.beendet)
+        hinweis = self._('Neues Spiel.') if zu_ende else spiel.erkennungshinweis() if spiel else ''
+        text = self.erkennung.erkenne(pcm, hinweis, self.cfg['sprache'])
         eintrag['text'] = text
         if not self.erkennung.prozess:
             eintrag['status'] = 'keine_erkennung'
+        elif zu_ende and self._will_neustart(text):      # das Angebot vom Spielende angenommen
+            eintrag['befehl'] = self._('neues Spiel')
+            if self.cfg['modus'] == 'auto':
+                eintrag['status'] = 'gespielt'
+                self._neu()
+                self.spiele_befehl(eintrag['befehl'], self._absender(rufzeichen))
+            else:
+                eintrag['status'] = 'offen'
         elif not spiel or spiel.beendet:
             eintrag['status'] = 'kein_spiel'
         elif self.pause:
             eintrag['status'] = 'pause'
         else:
             eintrag['befehl'] = sprache.befehl_aus_funkspruch(text, spiel)
-            if not eintrag['befehl']:
+            grund = (sprache.gespraech(text, spiel, eintrag['befehl'], (rufzeichen, self.cfg['rufzeichen']))
+                     if self.cfg.get('gespraech_erkennen', True) else '')
+            if grund:                                    # die Runde unterhaelt sich: weder spielen noch antworten
+                eintrag['status'], eintrag['grund'] = 'gespraech', grund
+            elif not eintrag['befehl']:
                 eintrag['status'] = 'kein_befehl'
                 # zweimal in Folge nichts Brauchbares gehoert: den Mitspielern auf die Spruenge helfen
                 self.ohne_befehl += 1

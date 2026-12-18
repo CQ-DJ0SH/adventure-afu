@@ -19,6 +19,11 @@ Spielleiter sagt. Beenden mit Ctrl-C oder durch Schließen des Fensters – beid
 den Erkennungs- und den Sprachdienst. Wird das Programm einmal hart abgewürgt, räumt ein
 kleiner Wächter-Prozess die beiden eine Sekunde später ab.
 
+Das Dashboard hat zwei Ansichten, umschaltbar mit dem Knopf neben dem Titel; die Wahl bleibt gemerkt.
+**Betrieb** ist für den Funkabend: Kanal und Verlauf groß, daneben Spiel starten und pausieren,
+Vorschläge, Befehl und Ansage, Sendeliste. **Einstellungen** enthält Funknetz und Zugangsdaten,
+Spielablauf, Spielstände, Sprachausgabe und den Test ohne Funk, jeweils als einklappbare Karte.
+
 ## Sprache
 
 Die Auswahl **Deutsch / English** oben rechts im Dashboard stellt alles gemeinsam um: Spieltexte und
@@ -52,6 +57,10 @@ Gut zu wissen:
 - Der Ton läuft über Opus (braucht `brew install opus`; das Installationsprogramm erledigt das).
   Gesendet wird breitbandiger als bei DMR: 16 kHz Abtastrate, Sprache bis 7 kHz. Was ein Hörer
   davon hat, hängt von seinem Knoten ab – ein FM-Relais dahinter schneidet bei etwa 3 kHz ab.
+- **FM-Funknetz** steht als eigener Eintrag in der Netzauswahl. Es ist derselbe Weg mit eigenen
+  Einstellungen; Reflector (`reflector-network.eu`) und Port (5308) sind als Beispiel voreingestellt
+  und lassen sich ändern. So kann man zwischen zwei Reflectoren wechseln, ohne umzutragen. Bitte
+  die Regeln des Netzes beachten und vor einem Spiel den Betreiber fragen.
 - Das Programm spricht das Reflector-Protokoll Version 2 (Anmeldung mit Schlüssel). Aktuelle
   Reflectoren nehmen das weiterhin an; ein Reflector, der auf Zertifikaten besteht (nur
   Version 3), geht nicht.
@@ -171,7 +180,7 @@ in `erzeuge(ordner, sprache)` entgegen; Anzeigenamen je Sprache stehen in `NAMEN
   wenn sie für ihn fest eingetragen ist (BrandMeister-Dashboard → „Meine Hotspots“ → Hotspot-ID →
   „Edit“ → „Static Talkgroups“). Die „Terminal Affiliations“ in SelfCare gelten nur für die
   Benutzer-ID, nicht für den Hotspot. Nach dem Verbinden steht im Verlauf, ob der Eintrag da ist.
-- **„Empfang hören“** (oben rechts) schaltet das Abspielen empfangener Funksprüche ab; die Ansagen
+- **„Live-Empfang“** (oben rechts, wirkt nur mit „Ton im Browser“) schaltet das Abspielen empfangener Funksprüche ab; die Ansagen
   des Spiels bleiben hörbar.
 
 - Der Software-Vocoder `blip25-vocoder` ist laut Autor nur für Forschung und Interoperabilität
@@ -209,6 +218,35 @@ Minuten je Schritt, eine je Peilung, drei je Suche –, und nach zwei Stunden is
 ist der einzige Weg zu verlieren. Die Verstecke werden bei jedem Spiel neu ausgelost, aber immer
 so, dass die Zeit gut reicht (der direkte Weg braucht höchstens 80 Minuten). Etwa 15 Züge,
 100 Punkte. Befehle: Norden, Süden, Osten, Westen, peile, suche, Karte, Zeit.
+
+## Spaßmodus und neues Spiel
+
+Der Schalter **Spaßmodus** (Einstellungen, Karte „Spielablauf“) gilt für Fieldday und Fuchsjagd und wirkt sofort,
+auch im laufenden Spiel. Dann passieren kleine Pannen – jede nur einmal: Die Heckklappe klemmt,
+die Kabelrolle trifft den einzigen Blecheimer, am Bach gibt es einen nassen Schuh. Dazu kommen
+Nebensachen ohne Nutzen: Im Fieldday lässt sich die Geranie im Blumentopf gießen (**gieße Blume**,
+es gibt allerdings nur Kaffee) und die Krähe auf dem Mast ansehen; in der Fuchsjagd kann man
+**raste**, **trinke** und **rufe** sagen. Punkte, Zeit und Lösungsweg bleiben dabei gleich.
+
+Ist ein Spiel zu Ende, bietet der Spielleiter in jedem Spiel ein neues an: „Sagt neues Spiel, um
+noch einmal zu spielen.“ Wer **neues Spiel** oder **noch einmal** funkt, startet dasselbe Spiel
+von vorn; im Dashboard steht dafür ein Knopf bei den Vorschlägen.
+
+## Gespräch oder Spielbefehl
+
+Auf dem Kanal wird nicht nur gespielt. Der Schalter **Gespräche unter Teilnehmern erkennen**
+(Einstellungen, Karte „Spielablauf“, eingeschaltet) sorgt dafür, dass solche Durchgänge weder als Zug gewertet noch
+mit „Das habe ich nicht verstanden“ beantwortet werden. Als Gespräch gilt ein Funkspruch, wenn er
+
+- an eine andere Station gerichtet ist („DL1ABC von DK1FO, …“) und mehr als ein bloßer Befehl folgt,
+- eine Frage in die Runde oder Plauderei enthält („was meinst du“, „sollen wir“, „ich glaube“,
+  „danke für den Rapport“, „bis später“),
+- lang ist und kaum Wörter enthält, die das Spiel kennt.
+
+Im Zweifel bleibt es ein Befehl. Im Verlauf steht dann „Gespräch – nicht gewertet“; der Befehl,
+den das Programm darin gefunden hätte, lässt sich dort von Hand spielen. Wer sicher gehen will,
+beginnt mit „Spielleiter, …“ oder „Befehl …“ – das zählt immer als Spielzug. Die Erkennung
+arbeitet mit festen Regeln auf dem erkannten Text, nicht mit einem Sprachmodell.
 
 ## Spielpause
 

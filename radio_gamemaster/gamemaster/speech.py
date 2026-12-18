@@ -419,6 +419,54 @@ FUNKFLOSKELN = set('hier bitte kommen danke hallo guten abend also jetzt nochmal
                    'station calling copy roger there here'.split())
 
 
+# ---- Gespraech oder Spielbefehl? -------------------------------------------------------------
+# Auf dem Kanal wird nicht nur gespielt: Die Runde beraet sich, gruesst, gibt Rapporte. Solche
+# Durchgaenge sollen weder als Zug gewertet noch mit "nicht verstanden" beantwortet werden.
+BUCHSTABIERT = set('alfa alpha bravo charlie delta echo foxtrot foxtrott golf hotel india juliett juliet kilo lima mike '
+                   'november oscar papa quebec romeo sierra tango uniform victor whiskey whisky xray yankee zulu '
+                   'null eins zwei drei vier fünf sechs sieben acht neun zero one two three four five six seven eight '
+                   'nine niner portabel portable mobil mobile'.split())
+ANREDE_SPIEL = re.compile(r'\b(spielleiter|spielleitung|game ?master|befehl|kommando|command)\b')
+GESPRAECH = re.compile(
+    r'\b(was meinst du|was meint ihr|meinst du|meint ihr|was denkst du|was denkt ihr|sollen wir|wollen wir|sollten wir|'
+    r'wie wäre es|ich glaube|ich denke|ich meine|weiß jemand|hat jemand|wer hat|wie geht es|wie gehts|hörst du mich|'
+    r'hört ihr mich|wie ist mein|rapport|mein standort|mein name|dein name|das wetter|bis später|bis morgen|bis zum nächsten|'
+    r'gute nacht|guten appetit|schönen abend|vielen dank für|danke für|gern geschehen|tschüss|'
+    r'what do you think|do you think|should we|shall we|how about|i think|i guess|i believe|does anyone|has anyone|'
+    r'who has|how are you|do you copy|can you hear|how is my|signal report|my location|my name|your name|the weather|'
+    r'see you|good night|have a nice|thanks for|thank you for|you are welcome|goodbye)\b')
+KENNER = re.compile(r'\b[a-z]{1,2}[0-9][a-z]{1,4}\b')
+
+
+def gespraech(text, spiel, befehl, eigene=()):
+    """Ob ein Funkspruch eher ein Gespraech unter den Teilnehmern ist als eine Anweisung ans Spiel.
+
+    Liefert den Grund als kurzes Wort ('' = Spielbefehl): 'rufzeichen' (an eine andere Station
+    gerichtet), 'wendung' (Frage oder Plauderei), 'viel_text' (langer Durchgang mit kaum
+    Spielwoertern). Vorsichtig ausgelegt: Im Zweifel bleibt es ein Befehl. ``eigene`` sind die
+    Rufzeichen, die keine Anrede eines Dritten sind (Absender, Spielleiter).
+    """
+    klein = ' '.join(re.findall(r'[0-9a-zäöüß]+', (text or '').lower()))
+    if not klein or ANREDE_SPIEL.search(klein):
+        return ''                                        # ausdruecklich ans Spiel gerichtet
+    eigene = {e.lower() for e in eigene if e}
+    fremde = {k for k in KENNER.findall(klein) if k not in eigene}
+    vokabular, aliase = spiel.vokabular(), spiel.aliase()
+    floskeln = FUNKFLOSKELN | spiel.fuellwoerter() | BUCHSTABIERT
+    inhalt = [w for w in klein.split() if len(w) >= 3 and not w.isdigit() and w not in floskeln and not KENNER.fullmatch(w)]
+    treffer = [w for w in inhalt if aliase.get(spiel.normalisiere(w), spiel.normalisiere(w)) in vokabular]
+    zuege = len((befehl or '').split())
+    if fremde and len(inhalt) > max(3, 2 * zuege):
+        return 'rufzeichen'                              # "DL1ABC von DJ0SH, ..." und dann kein blosser Befehl
+    if GESPRAECH.search(klein):
+        return 'wendung'
+    if not befehl:
+        return 'viel_text' if len(inhalt) >= 5 else ''   # kurzer Rest ohne Befehl: wohl ein verhoerter Zug
+    if len(inhalt) >= 9 and len(treffer) * 4 < len(inhalt):
+        return 'viel_text'
+    return ''
+
+
 def befehl_aus_funkspruch(text, spiel):
     """Filtert aus einem Funkspruch die Woerter, die das Spiel versteht.
 

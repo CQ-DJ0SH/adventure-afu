@@ -54,6 +54,12 @@ EN = {
         'Automatic save failed: %s',
     'Das Spiel ist zu Ende.':
         'The game is over.',
+    'Sagt neues Spiel, um noch einmal zu spielen.':
+        'Say new game to play again.',
+    'neues Spiel':
+        'new game',
+    'Neues Spiel.':
+        'New game.',
     'Sendefehler: %s':
         'Transmit error: %s',
     'Talkgroup %d ist für den Hotspot fest eingetragen – Empfang ist möglich.':
@@ -100,6 +106,8 @@ EN = {
         'BrandMeister (DMR)',
     'SvxReflector (SvxLink/EchoLink)':
         'SvxReflector (SvxLink/EchoLink)',
+    'FM-Funknetz (SvxReflector)':
+        'FM-Funknetz (SvxReflector)',
     'Opus-Bibliothek fehlt (brew install opus)':
         'Opus library missing (brew install opus)',
     'Bitte zuerst Reflector, Rufzeichen und Sprechgruppe eintragen.':
