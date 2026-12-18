@@ -324,7 +324,11 @@ class Spielleiter:
     # -------------------------------------------------------------- Anmeldung
     def _r(self, feld):
         """Einstellung des gewaehlten Reflector-Netzes: 'server' -> svx_server oder fmfunk_server."""
-        return self.cfg['%s_%s' % (self.cfg['netz'] if self.cfg['netz'] in REFLECTOR else 'svx', feld)]
+        netz = self.cfg['netz'] if self.cfg['netz'] in REFLECTOR else 'svx'
+        wert = self.cfg['%s_%s' % (netz, feld)]
+        if netz == 'fmfunk' and feld in ('server', 'port') and not wert:     # geleertes Feld: das Beispiel gilt
+            return STANDARD['fmfunk_' + feld]
+        return wert
 
     def svx_rufzeichen(self):
         return self._r('rufzeichen') or self.cfg['rufzeichen']
