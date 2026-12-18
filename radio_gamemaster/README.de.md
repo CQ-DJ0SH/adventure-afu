@@ -193,6 +193,12 @@ In der Stimmenauswahl stehen neben den Systemstimmen `Qwen3: narrator` und `Qwen
 Sie kommen aus einem lokalen Sprachmodell, das in der eigenen Umgebung `.venv-tts` läuft
 (`gamemaster/tts_service.py`, startet von selbst, sobald eine Qwen3-Stimme gewählt ist).
 
+Woher die Stimmen kommen: Die beiden Referenzaufnahmen `voices/narrator.wav` und
+`voices/narrator_female.wav` sind künstlich erzeugt, mit dem Modell Qwen3-TTS VoiceDesign aus einer
+Textbeschreibung der Stimme – es sind keine Aufnahmen echter Sprecher. Der darin gesprochene Satz
+steht in `voices/reference_text.txt`. Im Betrieb klont das Qwen3-Basismodell aus Aufnahme und Text
+die Stimme für jede Ansage. Weil die Vorlagen deutsch sind, sprechen die Stimmen Englisch mit Akzent.
+
 Eigene Stimme: eine 5–10 s lange Aufnahme als `voices/<name>.wav` ablegen und den darin
 gesprochenen Text als `voices/<name>.txt` – nach dem nächsten Start steht sie in der Auswahl.
 

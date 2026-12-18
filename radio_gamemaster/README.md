@@ -195,6 +195,12 @@ environment `.venv-tts` (`gamemaster/tts_service.py`, starts by itself as soon a
 is selected). Both are cloned from German reference recordings: they speak English when the
 language is switched, but not like a native speaker.
 
+Where the voices come from: the two reference recordings `voices/narrator.wav` and
+`voices/narrator_female.wav` are synthetic, made with the Qwen3-TTS VoiceDesign model from a text
+description of the voice – they are not recordings of real speakers. The sentence spoken in them
+is in `voices/reference_text.txt`. At run time the Qwen3 base model clones the voice from
+recording and text for every announcement.
+
 Your own voice: put a 5–10 s recording into `voices/<name>.wav` and the text spoken in it into
 `voices/<name>.txt` – after the next start it is in the list. An English recording gives an
 English-sounding voice.
